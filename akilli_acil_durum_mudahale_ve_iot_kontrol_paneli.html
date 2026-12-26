@@ -78,22 +78,22 @@
     #haritaAlani { z-index: 1; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased overflow-x-hidden">
 
   <!-- Ust Baslik Cubugu -->
   <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-rose-600/20 border border-rose-500/40 flex items-center justify-center text-rose-400">
           <i data-lucide="shield-alert" class="w-5 h-5" aria-hidden="true"></i>
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Akıllı Acil Durum IoT Kontrol Merkezi</h1>
-          <p class="text-xs text-slate-400">3 Üniteli NodeMCU • EMQX Cloud Serverless (TLS/WSS) • MPU-6050 Sismograf • ntfy Push</p>
+          <p class="hidden sm:block text-xs text-slate-400">3 Üniteli NodeMCU • EMQX Cloud Serverless (TLS/WSS) • MPU-6050 Sismograf • ntfy Push</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
+      <div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2 flex-wrap">
         <span id="baglantiRozeti" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
           <span id="baglantiNokta" class="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true"></span>
           <span id="baglantiMetni">Simülasyon Modu</span>
@@ -130,10 +130,10 @@
   </header>
 
   <!-- Bildirim Seridi (Toast) -->
-  <div id="bildirimKutusu" role="status" aria-live="polite" class="fixed bottom-4 right-4 z-50 hidden max-w-sm px-4 py-3 rounded-xl border text-sm font-medium shadow-xl transition"></div>
+  <div id="bildirimKutusu" role="status" aria-live="polite" class="fixed bottom-3 left-3 right-3 sm:left-auto sm:bottom-4 sm:right-4 z-50 hidden sm:max-w-sm px-4 py-3 rounded-xl border text-sm font-medium shadow-xl transition"></div>
 
   <!-- Ana Icerik -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-3.5 sm:py-5 space-y-4 sm:space-y-5">
 
     <!-- Aktif Alarm Uyari Bandi -->
     <section id="alarmBandi" role="alert" class="hidden rounded-2xl bg-rose-950/80 border border-rose-500/60 p-4 alarm-nabiz">
@@ -314,7 +314,7 @@
 
         <!-- Harita ve Gercek Zamanli Sicaklik/Su Grafigi -->
         <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-5 flex flex-col">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 class="text-sm font-semibold text-white flex items-center gap-2">
                 <i data-lucide="map-pin" class="w-4 h-4 text-rose-400" aria-hidden="true"></i>
@@ -328,10 +328,10 @@
                 </button>
               </div>
             </div>
-            <div id="haritaAlani" tabindex="-1" role="region" aria-label="Canlı konum haritası" class="w-full rounded-xl overflow-hidden border border-slate-800" style="height: 290px;"></div>
+            <div id="haritaAlani" tabindex="-1" role="region" aria-label="Canlı konum haritası" class="w-full h-56 sm:h-72 rounded-xl overflow-hidden border border-slate-800"></div>
           </div>
 
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-5 flex flex-col">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <h2 class="text-sm font-semibold text-white flex items-center gap-2">
                 <i data-lucide="line-chart" class="w-4 h-4 text-emerald-400" aria-hidden="true"></i>
@@ -339,7 +339,7 @@
               </h2>
               <span id="grafikEsikEtiket" class="text-xs text-slate-400">Eşik: Sıcaklık 60 °C • Su 200 • Deprem 0.15g</span>
             </div>
-            <div class="relative h-72 w-full">
+            <div class="relative h-56 sm:h-72 w-full">
               <canvas id="sensorGrafik"></canvas>
             </div>
           </div>
@@ -347,7 +347,7 @@
 
         <!-- MPU-6050 Canli Sismograf + Deprem On Raporu + Telefon ntfy & MQTT Paket Monitoru -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-5 space-y-4">
             <div class="flex items-center justify-between gap-2">
               <h2 class="text-sm font-semibold text-white flex items-center gap-2">
                 <i data-lucide="activity" class="w-4 h-4 text-rose-400" aria-hidden="true"></i>
@@ -355,7 +355,7 @@
               </h2>
               <span id="sismografDurum" class="text-xs font-mono text-emerald-400">İzleniyor</span>
             </div>
-            <div class="relative h-48 w-full">
+            <div class="relative h-44 sm:h-48 w-full">
               <canvas id="sismografGrafik"></canvas>
             </div>
 
@@ -388,7 +388,7 @@
 
           <div class="lg:col-span-6 grid grid-cols-1 gap-4">
             <!-- Telefon ntfy Bildirim Onizlemesi -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-5">
               <div class="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
                 <h2 class="text-sm font-semibold text-white flex items-center gap-2">
                   <i data-lucide="smartphone" class="w-4 h-4 text-sky-400" aria-hidden="true"></i>
@@ -408,7 +408,7 @@
             </div>
 
             <!-- EMQX Cloud MQTT Canli Paket Monitoru -->
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-5 flex flex-col">
               <div class="flex items-center justify-between gap-2 mb-2">
                 <h2 class="text-sm font-semibold text-white flex items-center gap-2">
                   <i data-lucide="terminal" class="w-4 h-4 text-emerald-400" aria-hidden="true"></i>
@@ -422,7 +422,7 @@
         </section>
 
         <!-- Olay ve Komut Gecmisi Tablosu -->
-        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-5">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h2 id="kayitTabloBaslik" class="text-sm font-semibold text-white flex items-center gap-2">
               <i data-lucide="list-checks" class="w-4 h-4 text-sky-400" aria-hidden="true"></i>
@@ -437,7 +437,7 @@
             </div>
           </div>
           <div class="overflow-x-auto" tabindex="0" role="region" aria-labelledby="kayitTabloBaslik">
-            <table class="w-full text-left text-xs">
+            <table class="w-full min-w-[640px] text-left text-xs">
               <caption class="visually-hidden">Acil durum olayları, sensör ölçümleri ve müdahale geçmişi</caption>
               <thead>
                 <tr class="border-b border-slate-800 text-slate-400">
@@ -460,7 +460,7 @@
     <!-- SEKME 2: GECMIS OLAYLAR (FIREBASE REALTIME DB SALT OKUNUR) -->
     <div id="sekmeGecmisPanel" role="tabpanel" aria-labelledby="sekmeGecmisBtn" hidden="until-found">
       <div class="space-y-4">
-        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-5">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h2 class="text-sm font-semibold text-white flex items-center gap-2">
@@ -492,16 +492,16 @@
           </div>
           <p id="ozetDagilimMetin" class="text-xs text-slate-400 mb-4 rounded-lg bg-slate-950/60 border border-slate-800/80 px-3 py-2">Dağılım: Kayıt yüklendiğinde düğüm bazlı adet, en sık olay türü ve bekleyen/test sayıları burada gösterilir.</p>
 
-          <div class="flex flex-wrap items-end gap-3 mb-4">
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-end gap-2.5 sm:gap-3 mb-4">
             <div>
               <label for="gecmisAyFiltre" class="block text-[11px] font-medium text-slate-400 mb-1">Ay Filtresi</label>
-              <select id="gecmisAyFiltre" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
+              <select id="gecmisAyFiltre" class="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
                 <option value="TUMU">Tümü</option>
               </select>
             </div>
             <div>
               <label for="gecmisDugumFiltre" class="block text-[11px] font-medium text-slate-400 mb-1">Düğüm Filtresi</label>
-              <select id="gecmisDugumFiltre" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
+              <select id="gecmisDugumFiltre" class="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
                 <option value="TUMU">Tümü</option>
                 <option value="Master">Master</option>
                 <option value="Mutfak">Mutfak</option>
@@ -510,24 +510,24 @@
             </div>
             <div>
               <label for="gecmisLimitSecim" class="block text-[11px] font-medium text-slate-400 mb-1">Kayıt Sayısı</label>
-              <select id="gecmisLimitSecim" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
+              <select id="gecmisLimitSecim" class="w-full sm:w-auto px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
                 <option value="25">Son 25</option>
                 <option value="50" selected>Son 50</option>
                 <option value="100">Son 100</option>
               </select>
             </div>
-            <button id="gecmisYenileBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
+            <button id="gecmisYenileBtn" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5" aria-hidden="true"></i>
               Yenile
             </button>
-            <button id="gecmisAyarBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+            <button id="gecmisAyarBtn" type="button" class="col-span-2 sm:col-span-1 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
               <i data-lucide="settings" class="w-3.5 h-3.5" aria-hidden="true"></i>
               Firebase Ayarı
             </button>
           </div>
 
           <div class="overflow-x-auto rounded-xl border border-slate-800">
-            <table class="w-full text-left text-xs">
+            <table class="w-full min-w-[640px] text-left text-xs">
               <thead class="bg-slate-950/80 text-slate-400 border-b border-slate-800">
                 <tr>
                   <th scope="col" class="px-3 py-2.5 font-semibold whitespace-nowrap">Tarih / Saat</th>
@@ -771,8 +771,8 @@
   </main>
 
   <!-- EMQX Baglanti Ayarlari Modali -->
-  <dialog id="ayarModali" aria-labelledby="ayarModalBaslik" class="bg-transparent p-4 max-w-md w-full m-auto">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full p-6 space-y-4 shadow-2xl text-slate-100">
+  <dialog id="ayarModali" aria-labelledby="ayarModalBaslik" class="bg-transparent p-3 sm:p-4 max-w-md w-[calc(100%-1rem)] m-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full p-4 sm:p-6 max-h-[88dvh] overflow-y-auto space-y-4 shadow-2xl text-slate-100">
       <div class="flex items-center justify-between">
         <h2 id="ayarModalBaslik" class="text-base font-bold text-white">EMQX Cloud Serverless Bağlantı Ayarları</h2>
         <button id="ayarKapatBtn" type="button" aria-label="Ayar penceresini kapat" class="text-slate-400 hover:text-white p-1 rounded-lg">
@@ -1070,7 +1070,7 @@
       const kutu = document.getElementById('bildirimKutusu');
       if (!kutu) return;
       kutu.textContent = mesaj;
-      kutu.className = 'fixed bottom-4 right-4 z-50 max-w-sm px-4 py-3 rounded-xl border text-sm font-medium shadow-xl transition';
+      kutu.className = 'fixed bottom-3 left-3 right-3 sm:left-auto sm:bottom-4 sm:right-4 z-50 sm:max-w-sm px-4 py-3 rounded-xl border text-sm font-medium shadow-xl transition';
       if (tur === 'hata') {
         kutu.classList.add('bg-rose-950', 'border-rose-500/60', 'text-rose-200');
       } else if (tur === 'basari') {
@@ -3791,6 +3791,17 @@
       document.getElementById('mqttLogTemizleBtn').addEventListener('click', () => {
         const kutu = document.getElementById('mqttLogKutusu');
         if (kutu) kutu.textContent = '';
+      });
+
+      // Ekran boyutu / yon degisiminde harita ve grafikleri yeniden olcekle
+      let yenidenBoyutZamanlayici = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(yenidenBoyutZamanlayici);
+        yenidenBoyutZamanlayici = setTimeout(() => {
+          if (harita && typeof harita.invalidateSize === 'function') harita.invalidateSize();
+          if (sensorGrafik && typeof sensorGrafik.resize === 'function') sensorGrafik.resize();
+          if (sismografGrafik && typeof sismografGrafik.resize === 'function') sismografGrafik.resize();
+        }, 150);
       });
 
       mqttLogEkle('acildurum/durum/#', 'Master, Mutfak ve Salon hazır (Simülasyon Modu)', 'bilgi');
