@@ -83,10 +83,11 @@ arduino-cli upload -p COM3 --fqbn esp8266:esp8266:nodemcuv2 .
 
 `akilli_acil_durum_mudahale_ve_iot_kontrol_paneli.html` (ve birebir eşitlenen `apps_script_panel/Panel.html`) dosyası masaüstü, tablet ve mobil (360px+) ekranlarda **responsive** olarak çalışır:
 
-1. Yerel sürümü Chrome, Edge veya Firefox ile doğrudan açın ya da `apps_script_panel/` paketini Google Apps Script Web Uygulaması olarak yayınlayın.
-2. **Simülasyon Modu:** Açılışta broker bağlantısı olmadan gaz, yangın, deprem, su baskını, vana ve harita senaryolarını test edebilirsiniz.
-3. **Canlı Mod (EMQX WSS):** Sağ üstteki **EMQX MQTT Ayarları** düğmesine tıklayıp sunucu adresini, WebSocket TLS portunu (`8084`), kullanıcı adını ve şifreyi girerek bağlanın.
-4. **3 Sekmeli Arayüz:**
+1. **GitHub Pages (Önerilen — Tam Ekran Responsive):** `https://fatih-alperen-tasgin.github.io/IoT_Proje-/` (GitHub deposunda **Settings → Pages → Branch: `main` / `/ (root)` → Save** ile aktifleştirilir; `index.html` otomatik olarak panele yönlendirir ve Apps Script `iframe` kısıtlaması olmadan tam ekran çalışır).
+2. **Yerel / Apps Script:** Yerel HTML dosyasını Chrome, Edge veya Firefox ile doğrudan açın ya da `apps_script_panel/` paketini Google Apps Script Web Uygulaması olarak yayınlayın.
+3. **Simülasyon Modu:** Açılışta broker bağlantısı olmadan gaz, yangın, deprem, su baskını, vana ve harita senaryolarını test edebilirsiniz.
+4. **Canlı Mod (EMQX WSS):** Sağ üstteki **EMQX MQTT Ayarları** düğmesine tıklayıp sunucu adresini, WebSocket TLS portunu (`8084`), kullanıcı adını ve şifreyi girerek bağlanın.
+5. **3 Sekmeli Arayüz:**
    - **Kontrol ve İzleme:** Master, Mutfak ve Salon durumları, canlı telemetri, Leaflet haritası, canlı sismograf, uzaktan vana aç/kapat, `ALARM_SUSTUR`, `ALARM_SIFIRLA`, `BUZZER_PASIF`/`BUZZER_AKTIF`, `KALIBRASYON_SIFIRLA`, canlı test komutları (`GAZ_TESTI`, `YANGIN_TESTI`, `DEPREM_TESTI`, `SU_TESTI`, `SISTEM_TESTI`) ve 6 sütunlu olay tablosu + CSV dışa aktarımı.
    - **Geçmiş Olaylar:** Firebase Realtime DB'den salt okunur `GET` ile son `25 / 50 / 100` kayıt (`Europe/Istanbul`), **Ay ve Düğüm filtreleri**, **Aylık Özet kartları** (`Toplam Olay`, `Gerçek Alarm`, `Hatalı Alarm`, `Hatalı Oran %`) ve Apps Script ortamında tek tıkla **Doğrulama** etiketi güncelleme.
    - **Donanım Deney Simülatörü (3 Ünite):** Donanım bağlı olmadan etkileşimli senaryo ve LWT kopma testleri.
