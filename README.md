@@ -1,6 +1,6 @@
 # Akıllı Acil Durum Müdahale ve Konum Bildirim Sistemi (IoT_Proje)
 
-ESP8266 NodeMCU tabanlı 3 birimli acil durum algılama, otonom müdahale (gaz vanası kapatma), konum bildirim (`ntfy`) ve EMQX Cloud Serverless (MQTT/WSS) tabanlı yerel web kontrol paneli projesidir.
+ESP8266 NodeMCU tabanlı 3 birimli acil durum algılama, otonom müdahale (gaz vanası kapatma), konum bildirim (`ntfy`), EMQX Cloud Serverless (MQTT/WSS) tabanlı responsive web kontrol paneli, sunucusuz (serverless) Firebase Realtime Database kayıt/aylık özet katmanı ve Google Colab analiz not defterini içeren IoT projesidir.
 
 ---
 
@@ -79,15 +79,56 @@ arduino-cli upload -p COM3 --fqbn esp8266:esp8266:nodemcuv2 .
 
 ---
 
-## 5. Yerel Web Kontrol Paneli Kullanımı
+## 5. Web Kontrol Paneli (Yerel ve Google Apps Script)
 
-`akilli_acil_durum_mudahale_ve_iot_kontrol_paneli.html` dosyası kurulum veya yerel sunucu gerektirmeden doğrudan tarayıcıda çalışır:
+`akilli_acil_durum_mudahale_ve_iot_kontrol_paneli.html` (ve birebir eşitlenen `apps_script_panel/Panel.html`) dosyası masaüstü, tablet ve mobil (360px+) ekranlarda **responsive** olarak çalışır:
 
-1. Dosyayı Chrome, Edge veya Firefox ile doğrudan açın.
+1. Yerel sürümü Chrome, Edge veya Firefox ile doğrudan açın ya da `apps_script_panel/` paketini Google Apps Script Web Uygulaması olarak yayınlayın.
 2. **Simülasyon Modu:** Açılışta broker bağlantısı olmadan gaz, yangın, deprem, su baskını, vana ve harita senaryolarını test edebilirsiniz.
 3. **Canlı Mod (EMQX WSS):** Sağ üstteki **EMQX MQTT Ayarları** düğmesine tıklayıp sunucu adresini, WebSocket TLS portunu (`8084`), kullanıcı adını ve şifreyi girerek bağlanın.
-4. **Kontrol ve İzleme:**
-   - Master, Mutfak ve Salon cihaz durumları, canlı telemetri ve birim bazlı alarm takibi
-   - Kilitlenen konuma otomatik odaklanan Leaflet haritası
-   - Uzaktan vana aç/kapat, `ALARM_SUSTUR`, `ALARM_SIFIRLA`, `KALIBRASYON_SIFIRLA` ve canlı test komutları (`GAZ_TESTI`, `YANGIN_TESTI`, `DEPREM_TESTI`, `SU_TESTI`, `SISTEM_TESTI`)
-   - Deprem ön raporu (`Hafif` / `Orta` / `Siddetli`, `PGA`, süre) ve 6 sütunlu Türkçe olay kayıt tablosu + CSV dışa aktarımı
+4. **3 Sekmeli Arayüz:**
+   - **Kontrol ve İzleme:** Master, Mutfak ve Salon durumları, canlı telemetri, Leaflet haritası, canlı sismograf, uzaktan vana aç/kapat, `ALARM_SUSTUR`, `ALARM_SIFIRLA`, `BUZZER_PASIF`/`BUZZER_AKTIF`, `KALIBRASYON_SIFIRLA`, canlı test komutları (`GAZ_TESTI`, `YANGIN_TESTI`, `DEPREM_TESTI`, `SU_TESTI`, `SISTEM_TESTI`) ve 6 sütunlu olay tablosu + CSV dışa aktarımı.
+   - **Geçmiş Olaylar:** Firebase Realtime DB'den salt okunur `GET` ile son `25 / 50 / 100` kayıt (`Europe/Istanbul`), **Ay ve Düğüm filtreleri**, **Aylık Özet kartları** (`Toplam Olay`, `Gerçek Alarm`, `Hatalı Alarm`, `Hatalı Oran %`) ve Apps Script ortamında tek tıkla **Doğrulama** etiketi güncelleme.
+   - **Donanım Deney Simülatörü (3 Ünite):** Donanım bağlı olmadan etkileşimli senaryo ve LWT kopma testleri.
+
+---
+
+## 6. Bulut Kayıt ve Analitik Katmanı (Firebase Realtime DB)
+
+Acil durum tepkisini yavaşlatmamak ve ESP8266 belleğini korumak için kartlar doğrudan veritabanına bağlanmaz; **ESP8266 donanım yazılımında hiçbir değişiklik yapılmamıştır.** Kayıt akışı tamamen bulutta (web paneli kapalıyken de) çalışır:
+
+`ESP8266 Kartlar → EMQX Cloud (Kural Motoru + SQL WHERE) → Google Apps Script (doPost) → Firebase Realtime DB`
+
+- **Sunucusuz Ara Katman (`apps_script_panel/Kod.gs`):** Google Apps Script sürekli açık bilgisayar veya kiralık sunucu gerektirmez. `FIREBASE_AUTH` yazma anahtarı, `FIREBASE_DB_URL` ve `WEBHOOK_ANAHTARI` tarayıcıya değil **`ScriptProperties`** içine gizlenir; doğrulanan kayıtlar **`UrlFetchApp.fetch`** ile Firebase'e aktarılır.
+- **EMQX Cloud SQL Filtresi:** Yalnızca kritik olaylar arşivlenir (`CEVRIMICI` tekrarları elenir):
+  ```sql
+  SELECT
+    '<WEBHOOK_ANAHTARI>' as anahtar,
+    clientid, topic, payload, timestamp
+  FROM
+    "acildurum/alarm",
+    "acildurum/rapor/deprem",
+    "acildurum/durum/#"
+  WHERE
+    topic = 'acildurum/alarm'
+    OR topic = 'acildurum/rapor/deprem'
+    OR payload = 'CEVRIMDISI'
+  ```
+- **Veri Şeması:**
+  - `/olay_gunlugu`: `zaman_damgasi` (ms), `oturum_id` (`YYYY-AA-GG`), `ay_anahtari` (`YYYY-AA`), `dugum`, `konu`, `olay_tipi` (deprem raporlarında `tahminiSiddet` dahil), `sonuc` (`BEKLEMEDE` / `GERCEK_ALARM` / `HATALI_ALARM` / `TEST`), `payload`.
+  - `/aylik_ozet/{YYYY-AA}`: `toplam_alarm`, `gercek_alarm`, `hatali_alarm`, `test_alarm`, `beklemede`, `dugum_bazli`, `tur_bazli`, `son_guncelleme`.
+- **Güvenlik Kuralları (`firebase_rtdb_kurallar.json`):** `/olay_gunlugu` ve `/aylik_ozet` için `.read: true`, `.write: false` uygulanır; dışarıdan/tarayıcıdan yazma kapalıdır. Apps Script üzerindeki `kayitSonucunuGuncelle(kayitId, yeniSonuc)` fonksiyonu etiketi güncellerken aylık özet sayaçlarını da senkronlar.
+- **Kurulum Özeti:**
+  1. `firebase_rtdb_kurallar.json` içeriğini Firebase Console → **Realtime Database → Rules** altında yayınlayın.
+  2. `Kod.gs` ve `Panel.html` dosyalarını Apps Script'e yükleyip `firebaseKurulumuYap(dbUrl, authToken)` çalıştırın ve yeni sürüm dağıtın.
+  3. EMQX Cloud → **Data Integration → HTTP Server** bağlayıcısına Apps Script `/exec` URL'sini tanımlayıp yukarıdaki SQL kuralını bağlayın (`webhookAnahtariniYenile()` ile anahtar tek tıkla yenilenebilir).
+
+---
+
+## 7. Google Colab ile Aylık Olay Analizi
+
+Biriken `/olay_gunlugu.json` verilerinden grafik ve CSV özeti üretmek için `colab_olay_analizi.ipynb` not defteri kullanılabilir (Colab 7/24 kayıt tutucu değil, salt okunur analiz aracıdır):
+
+1. [colab.research.google.com](https://colab.research.google.com) → **GitHub** sekmesinden bu depoyu ve **`colab_olay_analizi.ipynb`** dosyasını açın.
+2. 2. hücredeki `FIREBASE_DB_URL` alanına salt okunur Firebase Realtime DB adresinizi yazın (boş bırakılırsa yerleşik örnek veriyle çalışır; yazma anahtarı gerekmez).
+3. **Çalışma zamanı → Tümünü çalıştır** (`Ctrl+F9`) ile aylık özet tablosunu, 3 grafiği (aylık toplam/hatalı alarm, düğüm dağılımı, saatlik yoğunluk) ve `aylik_alarm_ozeti.csv` dosyasını üretin.
