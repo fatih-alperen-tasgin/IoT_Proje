@@ -27,7 +27,7 @@
 
 // Yukleme yapacaginiz karta gore yalnizca asagidaki satiri degistirin:
 #ifndef AKTIF_ROL
-  #define AKTIF_ROL ROL_MUTFAK
+  #define AKTIF_ROL ROL_MASTER
 #endif
 
 #if (AKTIF_ROL != ROL_MASTER) && (AKTIF_ROL != ROL_MUTFAK) && (AKTIF_ROL != ROL_SALON)
@@ -96,18 +96,22 @@ static double       sonLogEnlem               = 0.0;
 static double       sonLogBoylam              = 0.0;
 
 // --- GPS ASAMA TAKIBI (TEKRARSIZ [GPS] LOGU) ---
-static bool         gpsIlkLogYazildiMi        = false;
-static GpsAsama     sonGpsAsama               = GpsAsama::BASLATILIYOR;
-static uint8_t      sonGpsLogUydu             = 255;
+static const unsigned long GPS_ILERLEME_LOG_ARALIGI_MS = 10000;
+static bool                gpsIlkLogYazildiMi          = false;
+static GpsAsama            sonGpsAsama                 = GpsAsama::BASLATILIYOR;
+static uint8_t             sonGpsLogUydu               = 255;
+static unsigned long       sonGpsIlerlemeLogMs         = 0;
 static char         sonGpsLogKaynak[24]       = "";
 static double       sonGpsLogEnlem            = 0.0;
 static double       sonGpsLogBoylam           = 0.0;
 
 // --- ORTAK YARDIMCI FONKSIYONLAR ---
+// Isaretcinin bos (null) veya ilk karakterinin '\0' olup olmadigini kontrol eder.
 bool metinBosMu(const char* metin) {
   return (metin == nullptr || metin[0] == '\0');
 }
 
+// Hedef tampon boyutunu asmadan guvenli metin kopyalamasi yapar.
 void metinGuvenliKopyala(char* hedef, size_t hedefBoyut, const char* kaynak) {
   if (hedef == nullptr || hedefBoyut == 0) {
     return;
@@ -119,6 +123,7 @@ void metinGuvenliKopyala(char* hedef, size_t hedefBoyut, const char* kaynak) {
   snprintf(hedef, hedefBoyut, "%s", kaynak);
 }
 
+// Seri portun bozulmamasi icin yalnizca yazdirilabilir ASCII (0x20-0x7E) karakterlerini tutar.
 bool guvenliAsciiTemizle(const char* kaynak, char* hedef, size_t hedefBoyut) {
   if (kaynak == nullptr || hedef == nullptr || hedefBoyut < 2) {
     return false;
@@ -134,6 +139,7 @@ bool guvenliAsciiTemizle(const char* kaynak, char* hedef, size_t hedefBoyut) {
   return (yaz > 0);
 }
 
+// ntfy bildirim govdesi icin yazdirilabilir ASCII karakterleri ve satir sonunu ('\n') korur.
 bool guvenliNtfyAsciiKopyala(const char* kaynak, char* hedef, size_t hedefBoyut) {
   if (kaynak == nullptr || hedef == nullptr || hedefBoyut < 2) {
     return false;
@@ -251,6 +257,7 @@ bool ntfyKonumluGovdeOlustur(
   return (hedef[0] != '\0');
 }
 
+// Gelen komutlari bas/son bosluklardan arindirip buyuk harfe cevirerek karsilastirmayi standartlastirir.
 void komutMetniNormalizeEt(const char* ham, char* hedef, size_t hedefBoyut) {
   if (hedef == nullptr || hedefBoyut == 0) {
     return;
@@ -278,6 +285,7 @@ void komutMetniNormalizeEt(const char* ham, char* hedef, size_t hedefBoyut) {
   hedef[i] = '\0';
 }
 
+// ntfy kanal adresinin basindaki URL on eklerini ve sondaki egik cizgileri temizler.
 void ntfyKanalTemizle(const char* hamKanal, char* hedef, size_t hedefBoyut) {
   if (hedef == nullptr || hedefBoyut == 0) {
     return;
@@ -442,8 +450,11 @@ void gpsDurumunuBildir(uint32_t simdiMs, bool zorlaYedekModu) {
                         fabs(konum.boylam - sonGpsLogBoylam) >= KONUM_KOORD_DEGISIM_ESIGI));
   bool yedekKaynakDegisti = (asama == GpsAsama::YEDEK_KONUM &&
                              strcmp(aktifKaynak, sonGpsLogKaynak) != 0);
+  bool ilerlemePeriyoduDoldu = (asama == GpsAsama::UYDU_ARANIYOR &&
+                                (simdiMs - sonGpsIlerlemeLogMs >= GPS_ILERLEME_LOG_ARALIGI_MS));
 
-  if (!zorlaYedekModu && !asamaDegisti && !uyduDegisti && !koordDegisti && !yedekKaynakDegisti) {
+  if (!zorlaYedekModu && !asamaDegisti && !uyduDegisti && !koordDegisti &&
+      !yedekKaynakDegisti && !ilerlemePeriyoduDoldu) {
     return;
   }
 
@@ -452,7 +463,14 @@ void gpsDurumunuBildir(uint32_t simdiMs, bool zorlaYedekModu) {
   } else if (asama == GpsAsama::NMEA_GELIYOR) {
     guvenliSeriYazdir("[GPS] asama=NMEA_DINLENIYOR | durum=VERI_GELIYOR");
   } else if (asama == GpsAsama::UYDU_ARANIYOR) {
-    guvenliSeriFormatliYazdir("[GPS] asama=UYDU_ARANIYOR | durum=FIX_YOK | uydu=%u", static_cast<unsigned>(uydu));
+    guvenliSeriFormatliYazdir(
+      "[GPS] asama=UYDU_ARANIYOR | fix_uydu=%u | gorunen=%u | snr=%udB | paket=%lu",
+      static_cast<unsigned>(uydu),
+      static_cast<unsigned>(konumYoneticisi.gorunenUyduSayisiAl()),
+      static_cast<unsigned>(konumYoneticisi.enIyiSnrDbAl()),
+      static_cast<unsigned long>(konumYoneticisi.gecerliNmeaSayaciAl())
+    );
+    sonGpsIlerlemeLogMs = simdiMs;
   } else if (asama == GpsAsama::KILITLENDI) {
     guvenliSeriFormatliYazdir(
       "[GPS] asama=KILITLENDI | durum=GPS_UYDU | uydu=%u | lat=%.6f | lon=%.6f",
@@ -492,6 +510,7 @@ void komutSeriYazdir(const char* komut, const char* durumMetni) {
   );
 }
 
+// JSON belgeyi MQTT uzerinden yayinlar; baglanti yoksa veya tampon tasarsa false doner.
 bool mqttJsonYayinla(const char* konu, const JsonDocument& belge, bool kaliciMi) {
   if (!mqttIstemci.connected() || metinBosMu(konu)) {
     return false;
@@ -505,6 +524,7 @@ bool mqttJsonYayinla(const char* konu, const JsonDocument& belge, bool kaliciMi)
   return mqttIstemci.publish(konu, ciktiTamponu, kaliciMi);
 }
 
+// Internet veya MQTT kesildiginde ayni JSON paketi yerel Wi-Fi agina broadcast (UDP 4210) olarak gonderir.
 bool yerelUdpJsonYayinla(const JsonDocument& belge) {
   if (WiFi.status() != WL_CONNECTED) {
     return false;
@@ -522,6 +542,29 @@ bool yerelUdpJsonYayinla(const JsonDocument& belge) {
   }
   yerelUdp.write((const uint8_t*)ciktiTamponu, uzunluk);
   return (yerelUdp.endPacket() == 1);
+}
+
+const char* rolCihazKimligi();
+
+// Herhangi bir panik butonuna 2 saniye basildiginda tum kartlara ALARM_SIFIRLA komutu yayar.
+// gonderen alani sayesinde komutu yayan kart kendi yankisini ikinci kez islemez.
+static bool sistemAlarmSifirlaKomutuYayinla(const char* kaynak) {
+  JsonBelge belge;
+  belge["komut"]    = "ALARM_SIFIRLA";
+  belge["kaynak"]   = metinBosMu(kaynak) ? "YEREL_BUTON_2SN" : kaynak;
+  belge["gonderen"] = rolCihazKimligi();
+
+  if (mqttJsonYayinla(KONU_KOMUT, belge, false)) {
+    komutSeriYazdir("ALARM_SIFIRLA", "SISTEM_MQTT_GONDERILDI");
+    return true;
+  }
+
+  belge["tur"] = "KOMUT";
+  if (yerelUdpJsonYayinla(belge)) {
+    komutSeriYazdir("ALARM_SIFIRLA", "SISTEM_UDP_GONDERILDI");
+    return true;
+  }
+  return false;
 }
 
 bool temelAyarlariDogrula() {
@@ -546,6 +589,7 @@ bool temelAyarlariDogrula() {
 #endif
 
 // --- ORTAK MQTT VE YEREL UDP MESAJ ALICILARI ---
+// MQTT'den gelen mesaji JSON olarak cozer; komut konusunda duz metin gelirse JSON'a cevirir.
 void mqttMesajAlindi(char* konu, byte* veri, unsigned int uzunluk) {
   if (metinBosMu(konu) || veri == nullptr || uzunluk == 0) {
     return;
@@ -596,9 +640,18 @@ void mqttMesajAlindi(char* konu, byte* veri, unsigned int uzunluk) {
     return;
   }
 
+  // Kart kendi yayinladigi komutu broker/broadcast yankisi olarak tekrar islemez
+  if (komutKonusuMu) {
+    const char* gonderen = belge["gonderen"] | "";
+    if (!metinBosMu(gonderen) && strcmp(gonderen, rolCihazKimligi()) == 0) {
+      return;
+    }
+  }
+
   rolMqttMesajIsle(konu, belge);
 }
 
+// Bilgisayardan USB/seri port (115200 baud) uzerinden gelen ALARM_SUSTUR ve ALARM_SIFIRLA komutlarini isler.
 void yerelSeriKomutSatiriniIsle(const char* hamSatir) {
   if (metinBosMu(hamSatir)) {
     return;
@@ -651,6 +704,7 @@ void yerelSeriKomutKontrolEt() {
   }
 }
 
+// Yerel agda (UDP 4210) yayinlanan yedek ALARM ve KOMUT paketlerini okuyup ilgili role iletir.
 void yerelUdpKontrolEt() {
   if (!udpDinlemeAktifMi || WiFi.status() != WL_CONNECTED) {
     return;
@@ -679,6 +733,10 @@ void yerelUdpKontrolEt() {
 
   const char* tur = belge["tur"] | "";
   if (strcmp(tur, "KOMUT") == 0) {
+    const char* gonderen = belge["gonderen"] | "";
+    if (!metinBosMu(gonderen) && strcmp(gonderen, rolCihazKimligi()) == 0) {
+      return;
+    }
     rolMqttMesajIsle(KONU_KOMUT, belge);
   } else if (strcmp(tur, "ALARM") == 0) {
     rolMqttMesajIsle(KONU_ALARM, belge);
@@ -686,6 +744,7 @@ void yerelUdpKontrolEt() {
 }
 
 // --- ORTAK WI-FI VE MQTT BAGLANTI YONETIMI ---
+// Wi-Fi baglantisini bloklamadan (delay kullanmadan) izler; koptuysa 15 sn aralikla yeniden baglanir.
 void wifiBaglantisiKontrolEt() {
   if (!ayarlarGecerliMi) {
     return;
@@ -733,6 +792,7 @@ void wifiBaglantisiKontrolEt() {
   }
 }
 
+// MQTT baglantisini 4 sn aralikla kontrol eder; LWT (CEVRIMDISI) ve CEVRIMICI durumunu otomatik yonetir.
 void mqttBaglantisiKontrolEt() {
   if (!ayarlarGecerliMi || WiFi.status() != WL_CONNECTED) {
     if (oncekiMqttBagliMi) {
@@ -792,6 +852,7 @@ void mqttBaglantisiKontrolEt() {
   }
 }
 
+// Kart acildiginda bir kez calisir: seri port, Wi-Fi, secili rol donanimi, GPS ve MQTT ayarlarini hazirlar.
 void setup() {
   Serial.begin(115200);
 
@@ -825,6 +886,7 @@ void setup() {
   gpsDurumunuBildir(millis(), false);
 }
 
+// Surekli donen ana dongu: konum, ag, MQTT, seri komut, UDP ve secili rolun islerini bloklamadan yurutur.
 void loop() {
   unsigned long simdiMs = millis();
   konumYoneticisi.guncelle(simdiMs);

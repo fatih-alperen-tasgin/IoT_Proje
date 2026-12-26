@@ -65,6 +65,8 @@ struct KonumPaketi {
   String      detay;
 };
 
+// Aktif role gore GPS donanim ayarini ve yedek sabit koordinati dondurur.
+// Yalnizca Master dugumunde fiziksel NEO-6M GPS modulu (D1->RX, D2->TX) bulunur.
 inline BirimKonumAyar aktifBirimKonumAyariAl() {
 #if defined(AKTIF_ROL) && defined(ROL_MUTFAK) && (AKTIF_ROL == ROL_MUTFAK)
   return BirimKonumAyar{
@@ -99,6 +101,7 @@ inline BirimKonumAyar aktifBirimKonumAyariAl() {
 #endif
 }
 
+// Iki katmanli konum saglayici: gecerli GPS uydu kilidi varsa canli koordinati, yoksa yedek konumu verir.
 class KonumYoneticisi {
 public:
   explicit KonumYoneticisi(const BirimKonumAyar& ayar) : ayar_(ayar) {}
@@ -111,6 +114,10 @@ public:
     gpsIlkBeklemeBitti_     = false;
     nmeaVeriGeldi_          = false;
     gecerliNmeaSatirGeldi_  = false;
+    gorunenUyduSayisi_      = 0;
+    enIyiSnrDb_             = 0;
+    gsvTurEnIyiSnr_         = 0;
+    gecerliNmeaSayaci_      = 0;
     gpsBaslangicMs_         = baslangicMs;
     sonNmeaBaytMs_          = 0;
 
@@ -162,6 +169,18 @@ public:
     return sonUyduSayisi_;
   }
 
+  uint8_t gorunenUyduSayisiAl() const {
+    return gorunenUyduSayisi_;
+  }
+
+  uint8_t enIyiSnrDbAl() const {
+    return enIyiSnrDb_;
+  }
+
+  uint32_t gecerliNmeaSayaciAl() const {
+    return gecerliNmeaSayaci_;
+  }
+
   GpsAsama gpsAsamasiAl(uint32_t simdiMs) const {
     if (!ayar_.gpsVarMi || !gpsSeriHazir_) {
       return GpsAsama::YEDEK_KONUM;
@@ -191,6 +210,10 @@ public:
     sonGpsEnlem_           = 0.0;
     sonGpsBoylam_          = 0.0;
     sonUyduSayisi_         = 0;
+    gorunenUyduSayisi_     = 0;
+    enIyiSnrDb_            = 0;
+    gsvTurEnIyiSnr_        = 0;
+    gecerliNmeaSayaci_     = 0;
   }
 
   const char* birimAdi() const {
@@ -226,6 +249,10 @@ private:
   double   sonGpsEnlem_           = 0.0;
   double   sonGpsBoylam_          = 0.0;
   uint8_t  sonUyduSayisi_         = 0;
+  uint8_t  gorunenUyduSayisi_     = 0;
+  uint8_t  enIyiSnrDb_            = 0;
+  uint8_t  gsvTurEnIyiSnr_        = 0;
+  uint32_t gecerliNmeaSayaci_     = 0;
 
   static int hexBasamakDegeri(char krk) {
     if (krk >= '0' && krk <= '9') {
@@ -240,6 +267,7 @@ private:
     return -1;
   }
 
+  // NMEA cumlesinin sonundaki '*' sonrasi hex dogrulama toplamini XOR ile denetler.
   static bool nmeaChecksumGecerliMi(const String& satir) {
     if (satir.length() < 9 || satir.charAt(0) != '$') {
       return false;
@@ -279,6 +307,7 @@ private:
     return true;
   }
 
+  // NMEA DDMM.MMMM enlem/boylam bicimini haritalarda kullanilan ondalik dereceye cevirir.
   static bool nmeaOndalikYap(const String& ham, const String& yon, bool enlemMi, double& cikti) {
     String temizHam = ham;
     temizHam.trim();
@@ -326,6 +355,7 @@ private:
     return true;
   }
 
+  // Virgulle ayrilmis bir NMEA satirindan istenen siradaki alani (0 tabanli) cikarir.
   static String alanAl(const String& satir, int hedefNo) {
     if (hedefNo < 0 || satir.length() == 0) {
       return "";
@@ -362,11 +392,43 @@ private:
     sonGpsKilitMs_    = simdiMs;
   }
 
+  // Checksum dogrulanan NMEA satirini turune gore ($GPGSV/$GNGSV, $GPGGA/$GNGGA, $GPRMC/$GNRMC) cozer.
   void satirCoz(const String& satir, uint32_t simdiMs) {
     if (!nmeaChecksumGecerliMi(satir)) {
       return;
     }
     gecerliNmeaSatirGeldi_ = true;
+    gecerliNmeaSayaci_++;
+
+    if (satir.startsWith("$GPGSV") || satir.startsWith("$GNGSV")) {
+      long toplamCumle = 0;
+      long cumleNo = 0;
+      long gorunenUydu = 0;
+      if (tamSayiAyristir(alanAl(satir, 1), toplamCumle) &&
+          tamSayiAyristir(alanAl(satir, 2), cumleNo) &&
+          toplamCumle >= 1 && cumleNo >= 1 && cumleNo <= toplamCumle) {
+        if (tamSayiAyristir(alanAl(satir, 3), gorunenUydu) && gorunenUydu >= 0 && gorunenUydu <= 32) {
+          gorunenUyduSayisi_ = static_cast<uint8_t>(gorunenUydu);
+        }
+        if (cumleNo == 1) {
+          gsvTurEnIyiSnr_ = 0;
+        }
+        for (int i = 0; i < 4; i++) {
+          long snr = 0;
+          if (tamSayiAyristir(alanAl(satir, 7 + (i * 4)), snr) && snr >= 0 && snr <= 99) {
+            if (static_cast<uint8_t>(snr) > gsvTurEnIyiSnr_) {
+              gsvTurEnIyiSnr_ = static_cast<uint8_t>(snr);
+            }
+          }
+        }
+        if (cumleNo == toplamCumle) {
+          enIyiSnrDb_ = gsvTurEnIyiSnr_;
+        } else if (gsvTurEnIyiSnr_ > enIyiSnrDb_) {
+          enIyiSnrDb_ = gsvTurEnIyiSnr_;
+        }
+      }
+      return;
+    }
 
     if (satir.startsWith("$GPGGA") || satir.startsWith("$GNGGA")) {
       String uyduMetni = alanAl(satir, 7);
@@ -418,6 +480,7 @@ private:
     }
   }
 
+  // GPS seri hattindan gelen karakterleri '$' ile '\n' arasinda biriktirir; bloklama yapmaz.
   void gpsOku(uint32_t simdiMs) {
     while (gpsSeri_ && gpsSeri_->available() > 0) {
       int bayt = gpsSeri_->read();

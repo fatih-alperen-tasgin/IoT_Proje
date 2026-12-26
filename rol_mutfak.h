@@ -185,6 +185,7 @@ static int lm35HamAdcSinirla(int hamAdc) {
   return hamAdc;
 }
 
+// Ham 10-bit ADC degerini (0-1023) guvenli aralikta tutar ve santigrata (10 mV/C) cevirir.
 static float lm35HamDegerdenSantigratHesapla(
     int hamAdc,
     float referansV = LM35_ADC_REFERANS_V,
@@ -212,6 +213,7 @@ static float lm35HamDegerdenSantigratHesapla(
   return sicaklikC;
 }
 
+// Parazitleri azaltmak icin son 8 LM35 okumasinin kayan ortalamasini hesaplar.
 static void lm35FiltreliOkumaGuncelle(int hamAdc) {
   int sinirliAdc = lm35HamAdcSinirla(hamAdc);
   lm35HamOrnekleri[lm35OrnekIndeks] = sinirliAdc;
@@ -228,6 +230,7 @@ static void lm35FiltreliOkumaGuncelle(int hamAdc) {
   sonSicaklikC = lm35HamDegerdenSantigratHesapla(sonHamSicaklikAdc);
 }
 
+// MQ-2 gaz sensorunun anlik elektriksel parazitle sahte alarm vermemesi icin 400 ms sureklilik arar.
 static bool dijitalSensorDebounceGuncelle(
     bool hamAktifMi,
     bool& oncekiHamAktifMi,
@@ -245,6 +248,7 @@ static bool dijitalSensorDebounceGuncelle(
   return ((simdi - ilkTetikMs) >= DIJITAL_SENSOR_DEBOUNCE_MS);
 }
 
+// Cakmak alevinin anlik kirpmalarini yoksayip 200 ms kararli alev gorulunce alarm uretir.
 static bool alevSuzgeciGuncelle(
     bool hamAktifMi,
     bool& oncekiHamAktifMi,
@@ -268,6 +272,7 @@ static bool alevSuzgeciGuncelle(
   return false;
 }
 
+// Yuksek sicaklikta 60C esik (2 sn bekleme) ve 55C normale donus histerezisi uygular.
 static bool sicaklikAlarmDurumuGuncelle(float sicaklikC, unsigned long simdi) {
   if (isnan(sicaklikC) || isinf(sicaklikC)) {
     return sonSicaklikAlarmMi;
@@ -292,6 +297,7 @@ static bool sicaklikAlarmDurumuGuncelle(float sicaklikC, unsigned long simdi) {
   return (sonSicaklikAlarmMi && !sicaklikAlarmSusturuldu);
 }
 
+// Birden fazla tehlike ayni anda varsa oncelik sirasi: YANGIN -> GAZ_KACAGI -> YUKSEK_SICAKLIK.
 static MutfakTehlikeSonuc mutfakTehlikeDegerlendir(bool alevVar, bool gazVar, bool sicaklikAlarmAktif, float sicaklikC) {
   if (alevVar) {
     return MutfakTehlikeSonuc{true, true, "YANGIN", 1.0f};
@@ -492,6 +498,7 @@ static void mutfakKomutLoglaVeyaErtele(const char* komut, const char* durumMetni
   komutSeriYazdir(komut, durumMetni);
 }
 
+// SG90 servoyu 500-2400 us darbe araligiyla surer; 0 derece acik, 90 derece kapali konumdur.
 static void vanaDurumuAyarla(bool kapatilsinMi, bool telemetriPlanla = false) {
   unsigned long simdi = millis();
   vanaKapaliMi = kapatilsinMi;
@@ -796,6 +803,7 @@ static void mutfakDurumVeTelemetriYayinla() {
   rolTelemetriGonder();
 }
 
+// Servo akim darbesi gectikten (150 ms) sonra ertelenmis log/telemetriyi basar; 450 ms'de detach() yapar.
 static void vanaServoVeLogGuncelle(unsigned long simdi) {
   if (!servoSeriBeklemeAktifMi(simdi)) {
     if (ertelenmisHazirLoguVar) {
@@ -925,7 +933,18 @@ void rolMqttMesajIsle(const char* konu, JsonDocument& belge) {
   }
 
   if (strcmp(komut, "VANA_KAPAT") == 0) {
+    const char* kaynakAlani = belge["kaynak"] | "";
     metinGuvenliKopyala(sonIslenenKomut, sizeof(sonIslenenKomut), komut);
+    // Deprem veya baska birimdeki panikten gelen otonom VANA_KAPAT komutunda uyari LED'i alarm modunda yakilir
+    if (!metinBosMu(kaynakAlani)) {
+      alarmAktifMi = true;
+      alarmSusturulduMu = false;
+      sonUyariPanikMi = false;
+      dogrulamaLedAktifMi = false;
+      uyariLedFazi = true;
+      sonUyariLedMs = millis();
+      digitalWrite(UYARI_LED_PIN, HIGH);
+    }
     vanaDurumuAyarla(true, true);
     mutfakKomutLoglaVeyaErtele(komut, "VANA_KAPANDI (Vana=KAPALI)");
   } else if (strcmp(komut, "VANA_AC") == 0) {
@@ -1100,12 +1119,16 @@ static bool mutfakAlevSensorunuTara(unsigned long simdi) {
 }
 
 static void mutfakSensorleriTara(unsigned long simdi) {
-  lm35FiltreliOkumaGuncelle(analogRead(SICAKLIK_SENSOR_PIN));
+  // Servo hareketi sirasindaki akim darbesi A0/GND hattini kaydirdigi icin LM35 okumasi gecici atlanir
+  if (!servoHareketAktifMi) {
+    lm35FiltreliOkumaGuncelle(analogRead(SICAKLIK_SENSOR_PIN));
+  }
   bool hamGaz = (digitalRead(GAZ_SENSOR_PIN) == GAZ_AKTIF_SEVIYE);
   sonGazAlgilandi = dijitalSensorDebounceGuncelle(hamGaz, gazHamAktifMi, gazIlkTetikMs, simdi);
   mutfakTehlikeAkisiniIsle(simdi);
 }
 
+// D2 panik butonunu izler: kisa basma vana kapatip alarm verir, >=2 sn uzun basma tum sistemi sifirlar.
 static void mutfakPanikButonKontrolEt(unsigned long simdi) {
   bool suAnBasiliMi = (digitalRead(BUTON_PIN) == LOW);
   if (suAnBasiliMi) {
@@ -1115,6 +1138,7 @@ static void mutfakPanikButonKontrolEt(unsigned long simdi) {
       butonBaslangicMs = simdi;
     } else if (!butonUzunBasmaIslendiMi && (simdi - butonBaslangicMs >= BUTON_UZUN_BASMA_MS)) {
       butonUzunBasmaIslendiMi = true;
+      sistemAlarmSifirlaKomutuYayinla("Mutfak_Buton_2sn");
       JsonBelge belge;
       belge["komut"] = "ALARM_SIFIRLA";
       rolMqttMesajIsle(KONU_KOMUT, belge);
@@ -1194,6 +1218,7 @@ void rolKurulum() {
   ertelenmisHazirLoguVar = true;
 }
 
+// Mutfak ana dongusu: servo/log yonetimi, baglanti dogrulama, ntfy kuyrugu ve hizli sensor taramalari.
 void rolDongu() {
   unsigned long simdi = millis();
   vanaServoVeLogGuncelle(simdi);

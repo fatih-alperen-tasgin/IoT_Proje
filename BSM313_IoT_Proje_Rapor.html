@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BSM 313 — Çok Düğümlü Akıllı Acil Durum Erken Uyarı ve Müdahale Sistemi</title>
+  <style>
+    :root {
+      --lacivert: #16325c;
+      --lacivert-acik: #244b85;
+      --mavi-yumusak: #e8f0fe;
+      --vurgu-arka: #f4f7fc;
+      --kenar: #cbd5e1;
+      --metin: #1e293b;
+      --soluk: #475569;
+      --yesil: #0f766e;
+      --turuncu: #c2410c;
+      --kirmizi: #b91c1c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      color: var(--metin);
+      background: #ffffff;
+      font-size: 9.8pt;
+      line-height: 1.48;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    @page {
+      size: A4 portrait;
+      margin: 15mm 14mm 16mm 14mm;
+    }
+
+    /* Kapak */
+    .kapak {
+      min-height: 258mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      padding: 20mm 8mm 14mm;
+      page-break-after: always;
+    }
+    .kapak-kurum {
+      font-size: 13pt;
+      font-weight: 800;
+      color: var(--lacivert);
+      letter-spacing: 0.4px;
+      line-height: 1.55;
+    }
+    .kapak-ders {
+      font-size: 11.5pt;
+      font-weight: 700;
+      color: #334155;
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+    .kapak-baslik-kutu {
+      width: 100%;
+      border-top: 2.5px solid var(--lacivert);
+      border-bottom: 2.5px solid var(--lacivert);
+      background: var(--vurgu-arka);
+      padding: 26px 20px;
+      margin: 18px 0;
+    }
+    .kapak-baslik-kutu h1 {
+      font-size: 20pt;
+      font-weight: 800;
+      color: var(--lacivert);
+      line-height: 1.32;
+      letter-spacing: 0.3px;
+    }
+    .kapak-baslik-kutu p {
+      font-size: 11pt;
+      font-style: italic;
+      color: var(--soluk);
+      margin-top: 10px;
+    }
+    .kapak-tablo {
+      width: 78%;
+      border-collapse: collapse;
+      margin: 0 auto;
+      font-size: 10pt;
+    }
+    .kapak-tablo th {
+      background: var(--lacivert);
+      color: #fff;
+      padding: 9px 12px;
+      font-weight: 700;
+      border: 1px solid var(--lacivert);
+    }
+    .kapak-tablo td {
+      padding: 9px 12px;
+      border: 1px solid var(--kenar);
+      text-align: center;
+    }
+    .kapak-tablo tr:nth-child(even) td { background: #f8fafc; }
+    .kapak-alt {
+      font-size: 10.5pt;
+      font-weight: 700;
+      color: var(--lacivert);
+      line-height: 1.65;
+    }
+    .kapak-alt a {
+      color: var(--lacivert-acik);
+      text-decoration: underline;
+      font-weight: 600;
+    }
+
+    /* Bolum ve basliklar */
+    h2.bolum {
+      font-size: 13pt;
+      font-weight: 800;
+      color: var(--lacivert);
+      border-bottom: 2px solid var(--lacivert);
+      padding-bottom: 4px;
+      margin-top: 18px;
+      margin-bottom: 9px;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    h3.alt-bolum {
+      font-size: 10.8pt;
+      font-weight: 700;
+      color: var(--lacivert-acik);
+      margin-top: 13px;
+      margin-bottom: 6px;
+      page-break-after: avoid;
+      break-after: avoid;
+    }
+    p { margin-bottom: 7px; text-align: justify; }
+    ul, ol { margin: 4px 0 8px 18px; }
+    li { margin-bottom: 4px; text-align: justify; }
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 8.8pt;
+      background: #f1f5f9;
+      padding: 0.5px 3.5px;
+      border-radius: 3px;
+      color: #0f172a;
+    }
+
+    .sayfa-basi { page-break-before: always; break-before: page; }
+    .bolunmesin { break-inside: avoid; page-break-inside: avoid; }
+
+    /* Tablolar */
+    table.veri-tablo {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 10px;
+      font-size: 8.7pt;
+    }
+    table.veri-tablo th {
+      background: var(--lacivert);
+      color: #ffffff;
+      padding: 6px 8px;
+      text-align: left;
+      border: 1px solid var(--lacivert);
+      font-weight: 700;
+    }
+    table.veri-tablo td {
+      padding: 5.5px 8px;
+      border: 1px solid var(--kenar);
+      vertical-align: top;
+      text-align: left;
+    }
+    table.veri-tablo tr:nth-child(even) td { background: #f8fafc; }
+    table.veri-tablo tr.toplam-satir td {
+      background: var(--mavi-yumusak);
+      font-weight: 800;
+      color: var(--lacivert);
+      border-top: 2px solid var(--lacivert);
+    }
+    .sag { text-align: right !important; white-space: nowrap; }
+    .orta { text-align: center !important; }
+
+    /* Not kutusu */
+    .not-kutu {
+      background: var(--vurgu-arka);
+      border-left: 3.5px solid var(--lacivert);
+      padding: 9px 12px;
+      margin: 8px 0 10px;
+      font-size: 8.9pt;
+    }
+    .not-kutu ul { margin-bottom: 0; }
+
+    /* Gorsel / Diyagram cerceveleri */
+    figure.gorsel {
+      border: 1px solid var(--kenar);
+      border-radius: 6px;
+      padding: 8px;
+      margin: 9px 0 12px;
+      background: #ffffff;
+      text-align: center;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    figure.gorsel img {
+      max-width: 100%;
+      max-height: 92mm;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    figure.gorsel svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    figure.gorsel figcaption {
+      font-size: 8.6pt;
+      font-style: italic;
+      font-weight: 600;
+      color: var(--soluk);
+      margin-top: 6px;
+    }
+
+    /* 9 Bloklu Business Model Canvas */
+    .kanvas-kapsayici {
+      border: 2px solid var(--lacivert);
+      border-radius: 5px;
+      overflow: hidden;
+      margin: 8px 0 6px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .kanvas-ust-serit {
+      background: var(--lacivert);
+      color: #fff;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 9pt;
+      font-weight: 700;
+    }
+    .kanvas-ust-serit span:last-child { font-weight: 500; font-size: 7.8pt; opacity: 0.9; }
+    .kanvas-izgara {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: auto auto auto;
+    }
+    .kb {
+      padding: 7px 7.5px;
+      border-right: 1px solid var(--kenar);
+      border-bottom: 1px solid var(--kenar);
+      background: #ffffff;
+      font-size: 7.45pt;
+      line-height: 1.32;
+    }
+    .kb.vurgu { background: var(--vurgu-arka); }
+    .kb h4 {
+      font-size: 7.8pt;
+      font-weight: 800;
+      color: var(--lacivert);
+      border-bottom: 1.5px solid #cbd5e1;
+      padding-bottom: 3px;
+      margin-bottom: 4px;
+    }
+    .kb.vurgu h4 { border-bottom-color: #bfdbfe; }
+    .kb ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .kb li {
+      padding-left: 7px;
+      position: relative;
+      margin-bottom: 3px;
+      text-align: left;
+    }
+    .kb li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--lacivert-acik);
+      font-weight: 700;
+    }
+    .k-ortak    { grid-column: 1 / 3;  grid-row: 1 / 3; }
+    .k-faaliyet { grid-column: 3 / 5;  grid-row: 1 / 2; }
+    .k-kaynak   { grid-column: 3 / 5;  grid-row: 2 / 3; }
+    .k-deger    { grid-column: 5 / 7;  grid-row: 1 / 3; }
+    .k-iliski   { grid-column: 7 / 9;  grid-row: 1 / 2; }
+    .k-kanal    { grid-column: 7 / 9;  grid-row: 2 / 3; }
+    .k-segment  { grid-column: 9 / 11; grid-row: 1 / 3; border-right: none; }
+    .k-maliyet  { grid-column: 1 / 6;  grid-row: 3 / 4; border-bottom: none; }
+    .k-gelir    { grid-column: 6 / 11; grid-row: 3 / 4; border-right: none; border-bottom: none; }
+    .k-maliyet ul, .k-gelir ul {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px 10px;
+    }
+
+    /* Kaynakca */
+    ol.kaynakca {
+      list-style: none;
+      margin-left: 0;
+      font-size: 9.1pt;
+    }
+    ol.kaynakca li {
+      padding-left: 26px;
+      text-indent: -26px;
+      margin-bottom: 6px;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================== KAPAK ===================== -->
+  <section class="kapak">
+    <div>
+      <p class="kapak-kurum">
+        SAKARYA ÜNİVERSİTESİ<br />
+        BİLGİSAYAR VE BİLİŞİM BİLİMLERİ FAKÜLTESİ<br />
+        BİLGİSAYAR MÜHENDİSLİĞİ BÖLÜMÜ
+      </p>
+      <p class="kapak-ders">
+        BSM 313 – NESNELERİN İNTERNETİ VE UYGULAMALARI<br />
+        PROJE / TASARIM RAPORU
+      </p>
+    </div>
+
+    <div class="kapak-baslik-kutu">
+      <h1>ÇOK DÜĞÜMLÜ AKILLI ACİL DURUM<br />ERKEN UYARI VE MÜDAHALE SİSTEMİ</h1>
+      <p>(ESP8266 Tabanlı Hibrit MQTT + UDP Acil Durum Ağı)</p>
+    </div>
+
+    <table class="kapak-tablo">
+      <thead>
+        <tr>
+          <th>Ad Soyad</th>
+          <th>Ders Grubu</th>
+          <th>Öğrenci No</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Bilal Nazari</td><td>1-B</td><td>G231210553</td></tr>
+        <tr><td>Buğrahan Akın</td><td>1-B</td><td>B231210035</td></tr>
+        <tr><td>Fatih Alperen Taşğın</td><td>1-B</td><td>B241210079</td></tr>
+      </tbody>
+    </table>
+
+    <div class="kapak-alt">
+      DERS YÜRÜTÜCÜSÜ: Doç. Dr. MURAT İSKEFİYELİ<br />
+      SAKARYA, 2026<br />
+      Proje GitHub Bağlantısı: <a href="https://github.com/fatih-alperen-tasgin/IoT_Proje-">https://github.com/fatih-alperen-tasgin/IoT_Proje-</a>
+    </div>
+  </section>
+
+  <!-- ===================== BOLUM 1 & 2 ===================== -->
+  <h2 class="bolum">1. ÖZET VE PROBLEM TANIMI</h2>
+  <p>
+    Ev ve iş yerlerinde yangın, gaz kaçağı, deprem/sarsıntı ve su baskını gibi acil durumların tek bir merkezden
+    izlenmesi, yerel müdahalenin gecikmemesi ve ağ kesintilerinde dahi bildirim sürekliliğinin korunması kritik öneme
+    sahiptir [3]. Bu projede üç adet ESP8266 NodeMCU mikrodenetleyicisinden oluşan dağıtık bir Nesnelerin İnterneti
+    (IoT) ağı tasarlanmıştır. Sistem hem bulut üzerinden anlık izleme ve çift yönlü kontrol sunmakta hem de internet
+    kesintilerinde yerel ağ üzerinden otonom acil durum koordinasyonu sağlamaktadır [2].
+  </p>
+
+  <h2 class="bolum">2. SİSTEM MİMARİSİ VE PLATFORM KULLANIMI</h2>
+  <p>Sistem üç otonom donanım düğümü ve bulut/yerel kontrol katmanlarından oluşmaktadır:</p>
+  <ul>
+    <li><strong>ROL_MASTER (Merkez Birim — Antre):</strong> NEO-6M GPS modülü (<code>D1</code>→GPS RX, <code>D2</code>→GPS TX) ile konum verisi toplar, panik butonu (<code>D5</code>) ile manuel alarm ve vana kapatma başlatır, yerel LED (<code>D6</code>) ve pasif buzzer (<code>D7</code>) ile sesli/görsel uyarı verir.</li>
+    <li><strong>ROL_MUTFAK (Mutfak Güvenlik Birimi):</strong> LM35 sıcaklık sensörü (<code>A0</code>), IR alev sensörü (<code>D1</code>), MQ-2 gaz/duman sensörü (<code>D5</code>) ve panik butonu (<code>D2</code>) ile tehlike algılar; SG90 servo motor (<code>D6</code>) ile gaz vanasını otomatik kapatma simülasyonu gerçekleştirir ve uyarı LED'i (<code>D7</code>) ile görsel ikaz verir.</li>
+    <li><strong>ROL_SALON (Salon ve Yapısal İzleme Birimi):</strong> MPU-6050 ivmeölçer/jiroskop sensörü (I2C: <code>SDA=D2</code>, <code>SCL=D7</code>) ile sarsıntı/deprem tespiti, su seviye sensörü (<code>A0</code>) ile su baskını algılaması, uyarı LED'i (<code>D6</code>) ve panik butonu (<code>D5</code>) ile acil durum bildirimi ve kritik durumda otonom vana kapatma komutu üretir.</li>
+  </ul>
+
+  <h3 class="alt-bolum">2.1. Haberleşme ve Bulut Entegrasyonu (İleri Platform Kullanımı)</h3>
+  <ul>
+    <li><strong>Birincil Kanal (EMQX Cloud Serverless MQTT):</strong> TLS korumalı MQTT broker (Port 8883) üzerinden düğümler arası durum senkronizasyonu ve web kontrol paneline anlık telemetri aktarımı yapılır [2].</li>
+    <li><strong>Yedek Kanal (Yerel Ağ UDP Broadcast):</strong> İnternet bağlantısı koptuğunda düğümler yerel ağda UDP yayın protokolü (Port 4210) üzerinden haberleşerek yerel alarm, vana kapatma ve sistem sıfırlama senaryolarını kesintisiz sürdürür [1].</li>
+    <li><strong>Anlık Bildirim Servisi (ntfy.sh):</strong> Kritik eşik aşımlarında mobil cihazlara konum bağlantılı anlık bildirim gönderilir; bağlantı kesintilerinde mesajlar 4 elemanlı yerel kuyrukta bekletilip bağlantı döndüğünde iletilir.</li>
+    <li><strong>Web Kontrol Paneli:</strong> Kurulum gerektirmeyen HTML/JavaScript tabanlı arayüz (<code>akilli_acil_durum_mudahale_ve_iot_kontrol_paneli.html</code>) üzerinden canlı sensör verileri, harita konumu, sismograf, olay tablosu ve uzaktan aktüatör/alarm kontrolü sağlanır. Ayrıca bulut üzerinden erişim için aynı arayüzün Google Apps Script web uygulaması sürümü (<code>apps_script_panel/</code> dizininde) birebir eşitlenmiş olarak hazırlanmıştır.</li>
+    <li><strong>Bulut Olay Kayıt Katmanı (Firebase Realtime Database):</strong> Acil durum tepki süresini geciktirmemek için ESP8266 kartlarına veritabanı yükü eklenmemiştir. Kritik olaylar EMQX Cloud Kural Motoru (SQL <code>WHERE</code> filtresi) ve HTTP Server Webhook üzerinden, sürekli açık bir bilgisayar veya kiralık sunucu gerektirmeyen <strong>sunucusuz (serverless)</strong> Google Apps Script ara fonksiyonuna (<code>Kod.gs</code> → <code>doPost</code>) iletilir. Firebase yazma anahtarı (<code>FIREBASE_AUTH</code>) tarayıcıya gömülmeyip <code>ScriptProperties</code> içinde saklanır ve doğrulanan kayıtlar <code>UrlFetchApp.fetch</code> ile Firebase Realtime Database <code>/olay_gunlugu</code> düğümüne indekslenerek yazılır. Paneldeki <strong>Geçmiş Olaylar</strong> sekmesi yalnızca okuma yetkisiyle (<code>.read: true</code>, <code>.write: false</code>) geçmiş kayıtları listeler.</li>
+  </ul>
+
+  <h3 class="alt-bolum">2.2. Genel Sistem Mimarisi ve Haberleşme Akışı</h3>
+  <figure class="gorsel">
+    <svg viewBox="0 0 820 398" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Genel Sistem Mimarisi">
+      <defs>
+        <marker id="okKoyu" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#16325c" />
+        </marker>
+        <marker id="okTuruncu" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#c2410c" />
+        </marker>
+        <marker id="okYesil" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#0f766e" />
+        </marker>
+      </defs>
+      <!-- Arka katmanlar -->
+      <rect x="8" y="8" width="232" height="292" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+      <rect x="278" y="8" width="264" height="292" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+      <rect x="580" y="8" width="232" height="292" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+
+      <text x="124" y="28" text-anchor="middle" font-size="10.5" font-weight="800" fill="#16325c">1. SAHADAKİ IoT DÜĞÜMLERİ</text>
+      <text x="410" y="28" text-anchor="middle" font-size="10.5" font-weight="800" fill="#16325c">2. HABERLEŞME KATMANI</text>
+      <text x="696" y="28" text-anchor="middle" font-size="10.5" font-weight="800" fill="#16325c">3. KULLANICI &amp; BİLDİRİM</text>
+
+      <!-- Dugum kutulari -->
+      <rect x="22" y="46" width="204" height="68" rx="6" fill="#ffffff" stroke="#16325c" stroke-width="1.6" />
+      <rect x="22" y="46" width="204" height="20" rx="5" fill="#16325c" />
+      <text x="124" y="60" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">ROL_MASTER (Antre / Merkez)</text>
+      <text x="124" y="80" text-anchor="middle" font-size="8.6" fill="#1e293b">NEO-6M GPS (D1→RX, D2→TX)</text>
+      <text x="124" y="93" text-anchor="middle" font-size="8.6" fill="#475569">Panik (D5) • LED (D6) • Buzzer (D7)</text>
+      <text x="124" y="106" text-anchor="middle" font-size="7.8" fill="#0f766e">4 Kayıtlı Çevrimdışı ntfy Kuyruğu</text>
+
+      <rect x="22" y="128" width="204" height="72" rx="6" fill="#ffffff" stroke="#16325c" stroke-width="1.6" />
+      <rect x="22" y="128" width="204" height="20" rx="5" fill="#16325c" />
+      <text x="124" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">ROL_MUTFAK (Slave 1)</text>
+      <text x="124" y="162" text-anchor="middle" font-size="8.6" fill="#1e293b">LM35 (A0) • IR Alev (D1) • MQ-2 (D5)</text>
+      <text x="124" y="175" text-anchor="middle" font-size="8.6" fill="#475569">Panik (D2) • SG90 Vana (D6) • LED (D7)</text>
+      <text x="124" y="188" text-anchor="middle" font-size="7.8" fill="#0f766e">500–2400 µs • 150 ms Erteleme • detach()</text>
+
+      <rect x="22" y="214" width="204" height="72" rx="6" fill="#ffffff" stroke="#16325c" stroke-width="1.6" />
+      <rect x="22" y="214" width="204" height="20" rx="5" fill="#16325c" />
+      <text x="124" y="228" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">ROL_SALON (Slave 2)</text>
+      <text x="124" y="248" text-anchor="middle" font-size="8.6" fill="#1e293b">MPU-6050 I2C (SDA=D2, SCL=D7)</text>
+      <text x="124" y="261" text-anchor="middle" font-size="8.6" fill="#475569">Su Sensörü (A0) • Panik (D5) • LED (D6)</text>
+      <text x="124" y="274" text-anchor="middle" font-size="7.8" fill="#0f766e">50 Hz Analiz • Deprem Ön Rapor Tamponu</text>
+
+      <!-- Haberlesme kutulari -->
+      <rect x="296" y="64" width="228" height="92" rx="7" fill="#e8f0fe" stroke="#16325c" stroke-width="1.8" />
+      <text x="410" y="84" text-anchor="middle" font-size="8.5" font-weight="800" fill="#16325c">BİRİNCİL KANAL</text>
+      <text x="410" y="100" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">EMQX Cloud Serverless</text>
+      <text x="410" y="116" text-anchor="middle" font-size="8.6" fill="#334155">MQTT TLS: Port 8883 • WSS: Port 8084</text>
+      <text x="410" y="131" text-anchor="middle" font-size="8" fill="#475569">acildurum/{durum,telemetri,alarm,komut}</text>
+      <text x="410" y="144" text-anchor="middle" font-size="8" fill="#475569">acildurum/rapor/deprem • QoS 1 • LWT</text>
+
+      <rect x="296" y="184" width="228" height="84" rx="7" fill="#fff7ed" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="5,3" />
+      <text x="410" y="204" text-anchor="middle" font-size="8.5" font-weight="800" fill="#c2410c">YEDEK KANAL (İNTERNET KESİLİRSE)</text>
+      <text x="410" y="220" text-anchor="middle" font-size="10.2" font-weight="800" fill="#7c2d12">Yerel Wi-Fi UDP Broadcast</text>
+      <text x="410" y="236" text-anchor="middle" font-size="8.5" fill="#9a3412">255.255.255.255 : Port 4210</text>
+      <text x="410" y="252" text-anchor="middle" font-size="7.9" fill="#7c2d12">Yerel ALARM, VANA_KAPAT ve ALARM_SIFIRLA</text>
+
+      <!-- Kullanici & Bildirim kutulari -->
+      <rect x="594" y="64" width="204" height="92" rx="7" fill="#ffffff" stroke="#16325c" stroke-width="1.6" />
+      <rect x="594" y="64" width="204" height="20" rx="5" fill="#244b85" />
+      <text x="696" y="78" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">Web Kontrol Paneli (HTML/JS)</text>
+      <text x="696" y="99" text-anchor="middle" font-size="8.4" fill="#1e293b">EMQX WSS (8084) • Leaflet Harita</text>
+      <text x="696" y="113" text-anchor="middle" font-size="8.4" fill="#475569">Canlı Sismograf • 6 Sütunlu Tablo + CSV</text>
+      <text x="696" y="127" text-anchor="middle" font-size="8.4" fill="#475569">Uzaktan Vana / Buzzer / Alarm Kontrolü</text>
+      <text x="696" y="142" text-anchor="middle" font-size="7.8" fill="#0f766e">Yerel + Google Apps Script Eşit Sürüm</text>
+
+      <rect x="594" y="184" width="204" height="84" rx="7" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6" />
+      <rect x="594" y="184" width="204" height="20" rx="5" fill="#0f766e" />
+      <text x="696" y="198" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">ntfy.sh (HTTPS Push)</text>
+      <text x="696" y="218" text-anchor="middle" font-size="8.4" fill="#134e4a">Anlık Mobil Acil Durum Bildirimi</text>
+      <text x="696" y="233" text-anchor="middle" font-size="8.2" fill="#0f766e">Google Maps Konum Linki Gövdede</text>
+      <text x="696" y="248" text-anchor="middle" font-size="7.8" fill="#134e4a">Sıralı TLS • ≤ 300 Bayt ASCII Gövde</text>
+
+      <!-- Baglanti oklari -->
+      <line x1="226" y1="80" x2="294" y2="95" stroke="#16325c" stroke-width="1.8" marker-end="url(#okKoyu)" />
+      <line x1="226" y1="158" x2="294" y2="115" stroke="#16325c" stroke-width="1.8" marker-end="url(#okKoyu)" />
+      <line x1="226" y1="242" x2="294" y2="136" stroke="#16325c" stroke-width="1.8" marker-end="url(#okKoyu)" />
+
+      <line x1="226" y1="180" x2="294" y2="215" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#okTuruncu)" />
+      <line x1="226" y1="258" x2="294" y2="238" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#okTuruncu)" />
+
+      <line x1="524" y1="110" x2="592" y2="110" stroke="#16325c" stroke-width="1.8" marker-end="url(#okKoyu)" />
+      <text x="558" y="103" text-anchor="middle" font-size="7.5" font-weight="700" fill="#16325c">WSS</text>
+
+      <!-- ntfy sirali HTTPS akisi (alt yol) -->
+      <path d="M 124 286 L 124 302 L 696 302 L 696 270" fill="none" stroke="#0f766e" stroke-width="1.6" marker-end="url(#okYesil)" />
+      <text x="410" y="297" text-anchor="middle" font-size="7.7" font-weight="700" fill="#0f766e">Düğümlerden Doğrudan HTTPS POST (Port 443 • Sıralı TLS Oturumu)</text>
+
+      <!-- Kayit Katmani (EMQX -> Apps Script -> Firebase RTDB) -->
+      <rect x="278" y="308" width="534" height="58" rx="7" fill="#fefce8" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="5,3" />
+      <text x="545" y="325" text-anchor="middle" font-size="8.6" font-weight="800" fill="#854d0e">4. KAYIT KATMANI (OPSİYONEL / BULUT — ESP8266 KODU DEĞİŞMEDİ)</text>
+      <text x="545" y="341" text-anchor="middle" font-size="8.2" fill="#713f12">EMQX Kural Motoru (alarm, deprem, CEVRIMDISI) → Apps Script doPost (Token) → Firebase Realtime DB (/olay_gunlugu)</text>
+      <text x="545" y="355" text-anchor="middle" font-size="7.6" fill="#92400e">Şema: zaman_damgasi, oturum_id, dugum, konu, olay_tipi, payload • İndeks: zaman_damgasi, dugum • Panel: Salt Okunur (GET)</text>
+
+      <!-- EMQX -> Kayit Katmani oku (sol kenardan) -->
+      <path d="M 296 110 L 266 110 L 266 337 L 276 337" fill="none" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="4,2" />
+      <!-- Kayit Katmani -> Web Kontrol Paneli (salt okunur GET) -->
+      <path d="M 812 337 L 816 337 L 816 110 L 800 110" fill="none" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#okKoyu)" />
+
+      <!-- Alt aciklama seridi -->
+      <text x="410" y="384" text-anchor="middle" font-size="8.2" fill="#475569">
+        Tüm düğümlerde ortak GND kullanılır ve GPIO15 (D8) pini derleme zamanı static_assert ile yasaklanmıştır.
+      </text>
+    </svg>
+    <figcaption>[GÖRSEL 1: Genel Sistem Mimarisi ve Hibrit Haberleşme Akışı]</figcaption>
+  </figure>
+
+  <!-- ===================== BOLUM 3 ===================== -->
+  <h2 class="bolum sayfa-basi">3. DONANIM TASARIMI VE ELEKTRONİK DEVRE ŞEMALARI</h2>
+  <p>
+    Donanım tasarımında ESP8266 başlatma (boot) kararlılığını korumak amacıyla <code>GPIO15 (D8)</code> pini hiçbir
+    birimde kullanılmamış ve tüm sensör/aktüatör toprak hatları ortak <code>GND</code> referansında birleştirilmiştir.
+  </p>
+
+  <h3 class="alt-bolum">3.1. Birim Bazlı Pin Bağlantı Tablosu</h3>
+  <table class="veri-tablo">
+    <thead>
+      <tr>
+        <th style="width:16%;">Birim</th>
+        <th style="width:22%;">Bileşen</th>
+        <th style="width:22%;">Bağlı Pin (NodeMCU)</th>
+        <th style="width:19%;">Haberleşme / Sinyal</th>
+        <th style="width:21%;">Görevi</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>ROL_MASTER</td><td>NEO-6M GPS</td>
+        <td><code>D1</code> (GPIO5 → GPS RX), <code>D2</code> (GPIO4 ← GPS TX)</td>
+        <td>Yazılımsal Seri (9600 baud)</td><td>Konum koordinatı alma</td>
+      </tr>
+      <tr>
+        <td>ROL_MASTER</td><td>Panik Butonu</td><td><code>D5</code> (GPIO14)</td>
+        <td>Dijital Giriş (INPUT_PULLUP)</td><td>Alarm, vana kapatma, 2 sn reset</td>
+      </tr>
+      <tr>
+        <td>ROL_MASTER</td><td>Uyarı LED'i</td><td><code>D6</code> (GPIO12) + 220Ω</td>
+        <td>Dijital Çıkış</td><td>Görsel durum/alarm uyarısı</td>
+      </tr>
+      <tr>
+        <td>ROL_MASTER</td><td>Pasif Buzzer (14 mm)</td><td><code>D7</code> (GPIO13)</td>
+        <td>PWM / <code>tone()</code></td><td>Sesli alarm uyarısı (2400 Hz)</td>
+      </tr>
+      <tr>
+        <td>ROL_MUTFAK</td><td>LM35 Sıcaklık Sensörü</td><td><code>A0</code> (ADC)</td>
+        <td>Analog Giriş (3.2V ref.)</td><td>Yüksek sıcaklık (≥60°C) algılama</td>
+      </tr>
+      <tr>
+        <td>ROL_MUTFAK</td><td>IR Alev Sensörü</td><td><code>D1</code> (GPIO5)</td>
+        <td>Dijital Giriş (LOW aktif)</td><td>Alev / yangın algılama (20 Hz)</td>
+      </tr>
+      <tr>
+        <td>ROL_MUTFAK</td><td>Panik Butonu</td><td><code>D2</code> (GPIO4)</td>
+        <td>Dijital Giriş (INPUT_PULLUP)</td><td>Alarm, vana kapatma, 2 sn reset</td>
+      </tr>
+      <tr>
+        <td>ROL_MUTFAK</td><td>MQ-2 Gaz/Duman Sensörü</td><td><code>D5</code> (GPIO14)</td>
+        <td>Dijital Giriş (LOW aktif)</td><td>Gaz ve duman algılama</td>
+      </tr>
+      <tr>
+        <td>ROL_MUTFAK</td><td>SG90 Mikro Servo Motor</td><td><code>D6</code> (GPIO12)</td>
+        <td>PWM (500–2400 µs)</td><td>Otonom/uzaktan gaz vanası (0°/90°)</td>
+      </tr>
+      <tr>
+        <td>ROL_MUTFAK</td><td>Uyarı LED'i</td><td><code>D7</code> (GPIO13) + 220Ω</td>
+        <td>Dijital Çıkış</td><td>Alarm / doğrulama / vana göstergesi</td>
+      </tr>
+      <tr>
+        <td>ROL_SALON</td><td>MPU-6050 İvmeölçer</td><td><code>D2</code> (SDA), <code>D7</code> (SCL)</td>
+        <td>I2C (0x68, 100 kHz)</td><td>Sarsıntı ve deprem algılama (50 Hz)</td>
+      </tr>
+      <tr>
+        <td>ROL_SALON</td><td>Su Seviye Sensörü</td><td><code>A0</code> (ADC)</td>
+        <td>Analog Giriş (≥200 eşik)</td><td>Su baskını seviye ölçümü</td>
+      </tr>
+      <tr>
+        <td>ROL_SALON</td><td>Panik Butonu &amp; LED</td><td><code>D5</code> (Buton), <code>D6</code> (LED + 220Ω)</td>
+        <td>Dijital Giriş / Çıkış</td><td>Panik, vana kapatma, 2 sn reset, ikaz</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 class="alt-bolum">3.2. Elektronik Devre Şemaları</h3>
+  <figure class="gorsel">
+    <img src="devre_semalari/master_devre_semasi_.png" alt="ROL_MASTER Fritzing Devre Şeması" />
+    <figcaption>[GÖRSEL 2: ROL_MASTER Fritzing Breadboard Devre Şeması]</figcaption>
+  </figure>
+
+  <figure class="gorsel">
+    <img src="devre_semalari/mutfak_devre_semasi_.png" alt="ROL_MUTFAK Fritzing Devre Şeması" />
+    <figcaption>[GÖRSEL 3: ROL_MUTFAK Fritzing Breadboard Devre Şeması]</figcaption>
+  </figure>
+
+  <figure class="gorsel">
+    <img src="devre_semalari/salon_devre_semasi_.png" alt="ROL_SALON Fritzing Devre Şeması" />
+    <figcaption>[GÖRSEL 4: ROL_SALON Fritzing Breadboard Devre Şeması]</figcaption>
+  </figure>
+
+  <h3 class="alt-bolum">3.3. Maliyet Analizi Tablosu</h3>
+  <table class="veri-tablo">
+    <thead>
+      <tr>
+        <th class="orta" style="width:7%;">Sıra</th>
+        <th style="width:38%;">Malzeme Adı</th>
+        <th style="width:22%;">Kullanıldığı Birim</th>
+        <th class="orta" style="width:8%;">Adet</th>
+        <th class="sag" style="width:12%;">Birim (~TL)</th>
+        <th class="sag" style="width:13%;">Toplam (~TL)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="orta">1</td><td>ESP8266 NodeMCU V3 Geliştirme Kartı</td><td>Master, Mutfak, Salon</td><td class="orta">3</td><td class="sag">185,00</td><td class="sag">555,00</td></tr>
+      <tr><td class="orta">2</td><td>u-blox NEO-6M GPS Modülü ve Anteni</td><td>ROL_MASTER</td><td class="orta">1</td><td class="sag">240,00</td><td class="sag">240,00</td></tr>
+      <tr><td class="orta">3</td><td>MPU-6050 6 Eksen İvmeölçer/Jiroskop</td><td>ROL_SALON</td><td class="orta">1</td><td class="sag">95,00</td><td class="sag">95,00</td></tr>
+      <tr><td class="orta">4</td><td>MQ-2 Gaz ve Duman Sensör Modülü</td><td>ROL_MUTFAK</td><td class="orta">1</td><td class="sag">75,00</td><td class="sag">75,00</td></tr>
+      <tr><td class="orta">5</td><td>IR Kızılötesi Alev Sensör Modülü</td><td>ROL_MUTFAK</td><td class="orta">1</td><td class="sag">45,00</td><td class="sag">45,00</td></tr>
+      <tr><td class="orta">6</td><td>LM35 Analog Sıcaklık Sensörü (TO-92)</td><td>ROL_MUTFAK</td><td class="orta">1</td><td class="sag">45,00</td><td class="sag">45,00</td></tr>
+      <tr><td class="orta">7</td><td>SG90 9g Mikro Servo Motor</td><td>ROL_MUTFAK</td><td class="orta">1</td><td class="sag">85,00</td><td class="sag">85,00</td></tr>
+      <tr><td class="orta">8</td><td>Su Seviye / Yağmur Sensör Modülü</td><td>ROL_SALON</td><td class="orta">1</td><td class="sag">35,00</td><td class="sag">35,00</td></tr>
+      <tr><td class="orta">9</td><td>Pasif Buzzer (14 mm)</td><td>ROL_MASTER</td><td class="orta">1</td><td class="sag">20,00</td><td class="sag">20,00</td></tr>
+      <tr><td class="orta">10</td><td>Push Buton, LED (5 mm) ve 220Ω Direnç Seti</td><td>Master, Mutfak, Salon</td><td class="orta">3</td><td class="sag">15,00</td><td class="sag">45,00</td></tr>
+      <tr><td class="orta">11</td><td>Breadboard (3 Adet) ve Jumper Kablo Seti</td><td>Tüm Birimler</td><td class="orta">1</td><td class="sag">210,00</td><td class="sag">210,00</td></tr>
+      <tr class="toplam-satir">
+        <td colspan="5">GENEL TOPLAM (Donanım Prototip Maliyeti)</td>
+        <td class="sag">~1.450,00 TL</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="not-kutu bolunmesin">
+    <strong>Sunucu, Bulut ve Platform Maliyetleri:</strong>
+    <ul>
+      <li><strong>EMQX Cloud Serverless (MQTT Broker):</strong> 3 düğümlü prototip kullanım için ücretsiz katman (aylık 1 milyon oturum dakikası, 1 GB trafik, 1 milyon kural aksiyonu) yeterlidir (<strong>0 TL/ay</strong>). Kota aşımında kullandıkça öde tarifesi uygulanır.</li>
+      <li><strong>ntfy.sh (Anlık Bildirim Servisi):</strong> Temel kullanım limitleri dahilinde ücretsizdir (<strong>0 TL</strong>). Yüksek günlük limit veya ayrılmış konu için ücretli plan (5 USD/ay başlangıç) ya da self-hosted kurulum değerlendirilebilir.</li>
+      <li><strong>Yerel Ağ (UDP Broadcast) ve Web Kontrol Paneli:</strong> Ek sunucu veya lisans maliyeti oluşturmaz (<strong>0 TL</strong>).</li>
+    </ul>
+  </div>
+
+  <!-- ===================== BOLUM 4 ===================== -->
+  <h2 class="bolum sayfa-basi">4. YAZILIM TASARIMI VE UML DİYAGRAMLARI</h2>
+
+  <h3 class="alt-bolum">4.1. Genel Yazılım Mimarisi ve millis() Zamanlama Yapısı</h3>
+  <p>
+    Sistem, üç ESP8266 NodeMCU düğümü (<code>ROL_MASTER</code>, <code>ROL_MUTFAK</code>, <code>ROL_SALON</code>) için tek
+    bir ana taslak (<code>IoT_Proje.ino</code>) ve rol bazlı başlık dosyaları (<code>rol_master.h</code>,
+    <code>rol_mutfak.h</code>, <code>rol_salon.h</code>) üzerinde çalışır. Derleme sırasında <code>AKTIF_ROL</code>
+    makrosuna göre ilgili rol dahil edilir; geçersiz değerde <code>#error</code> ile derleme durdurulur. Ağ kimlik
+    bilgileri <code>gizli_ayarlar.h</code> dosyasında (örnek şablon: <code>gizli_ayarlar.ornek.h</code>), iki katmanlı
+    konum yönetimi (<code>GPS_UYDU → TANIMLI_KONUM</code>) ve checksum doğrulamalı NMEA çözücü
+    (<code>$GPGGA/$GNGGA/$GPRMC/$GNRMC</code> ve canlı <code>$GPGSV/$GNGSV</code> uydu/SNR takibi) ise
+    <code>konum_yedek.h</code> içinde yer alır.
+  </p>
+  <ul>
+    <li><strong>ASCII ve Güvenlik Kuralları:</strong> Tüm tanımlayıcı ve protokol alanları ASCII uyumludur; seri loglar (<code>0x20–0x7E</code>) ve <code>ntfy</code> gövdeleri (<code>≤ 300</code> bayt) süzülür. <code>GPIO15 (D8)</code> tüm rollerde yasaklanmıştır ve pin çakışmaları <code>static_assert</code> ile derleme anında denetlenir. SG90 servo <code>500–2400 µs</code> aralığında sürülür, servo hareketi sırasında (<code>450 ms</code>) LM35 <code>A0</code> okuması atlanır, seri log/telemetri <code>150 ms</code> ertelenir ve <code>450 ms</code> sonunda <code>detach()</code> çağrılır.</li>
+    <li><strong>Bloklamayan millis() Zamanlama:</strong> Tüm kaynak kodlarda <code>delay()</code> kullanılmaz; zamanlayıcılar işaretsiz fark (<code>simdi - sonZaman &gt;= ARALIK_MS</code>) ile çalışır. <strong>Salon:</strong> 20 ms (50 Hz) sismik/su örneklemesi ve 10 ms aralıklı 200 örnekli kalibrasyon. <strong>Mutfak:</strong> 50 ms (20 Hz) IR alev taraması, 200 ms (5 Hz) LM35/MQ-2 örneklemesi ve 3000 ms telemetri. <strong>Master:</strong> 400 ms buzzer/LED uyarı periyodu, 5000 ms telemetri ve 10000 ms GPS arama ilerleme logu.</li>
+  </ul>
+
+  <h3 class="alt-bolum">4.2. Haberleşme Akışı, Çevrimdışı Kuyruk ve Bildirim Mekanizması</h3>
+  <ul>
+    <li><strong>EMQX Cloud MQTT (Birincil Kanal):</strong> Düğümler TLS (8883) üzerinden <code>PubSubClient</code> ile bağlanır [2]; LWT olarak kalıcı <code>"CEVRIMDISI"</code>, bağlantı kurulunca kalıcı <code>"CEVRIMICI"</code> yayınlar. Konular: <code>acildurum/durum/&lt;rol&gt;</code>, <code>acildurum/telemetri/&lt;rol&gt;</code>, <code>acildurum/alarm</code>, <code>acildurum/komut</code>, <code>acildurum/komut/mutfak</code> ve <code>acildurum/rapor/deprem</code>. Panel aynı broker'a WSS (8084) ile bağlanır.</li>
+    <li><strong>Yerel Ağ UDP Yedekleme:</strong> İnternet veya MQTT kesildiğinde yerel Wi-Fi üzerinden <code>255.255.255.255:4210</code> adresine <code>"tur": "ALARM"</code> veya <code>"KOMUT"</code> içeren JSON broadcast yapılır [1]. Böylece yerel alarm, otonom <code>VANA_KAPAT</code> ve 2 sn butonla sistem sıfırlama komutları bulutsuz çalışır.</li>
+    <li><strong>Çevrimdışı Kuyruk ve Tampon:</strong> Her düğümde sabit 4 elemanlı <code>ntfy</code> kuyruğu bulunur; dolunca kritik olmayan kayıtlar önce düşürülür, Wi-Fi dönünce FIFO sırasıyla gönderilir. Salon düğümü ayrıca MQTT kopukken deprem ön raporunu bellek tamponunda saklayıp yeniden bağlantıda yayınlar.</li>
+    <li><strong>ntfy.sh Bildirim Akışı:</strong> Harita bağlantısı (<code>https://maps.google.com/?q=enlem,boylam</code>) gövde içinde taşınarak <code>https://ntfy.sh/&lt;kanal&gt;</code> adresine HTTPS POST ile iletilir. ESP8266 RAM sınırını korumak için gönderim öncesi MQTT TLS oturumu geçici kapatılır, 8000 ms zaman aşımıyla gönderim tamamlanır ve ana döngüde 4000 ms periyotla MQTT'ye geri dönülür.</li>
+    <li><strong>Bulut Olay Kayıt Akışı (Kayıt Katmanı):</strong> Web paneli kapalıyken dahi geçmiş olayların saklanması için EMQX Cloud Kural Motoru yalnızca kritik konuları süzer (<code>topic = 'acildurum/alarm' OR topic = 'acildurum/rapor/deprem' OR payload = 'CEVRIMDISI'</code>) ve SQL çıktısını geçerli JSON olarak, sürekli açık bir bilgisayar veya kiralık sunucu gerektirmeyen sunucusuz (serverless) Google Apps Script bulut ortamındaki <code>Kod.gs</code> → <code>doPost</code> ucuna iletir. Sabit uzunluklu anahtar doğrulamasından (<code>WEBHOOK_ANAHTARI</code>) geçen kayıtlar; tarayıcıya açık edilmeden <code>ScriptProperties</code> içinde gizlenen <code>FIREBASE_AUTH</code> yazma anahtarıyla <code>UrlFetchApp.fetch</code> üzerinden Firebase Realtime Database <code>/olay_gunlugu</code> düğümüne <code>zaman_damgasi</code> (ms), <code>oturum_id</code> (<code>YYYY-AA-GG</code>), <code>dugum</code>, <code>konu</code>, <code>olay_tipi</code> (deprem raporlarında <code>tahminiSiddet</code> dahil) ve <code>payload</code> alanlarıyla yazılır. Tarayıcıda <code>zaman_damgasi</code> değeri <code>Europe/Istanbul</code> saat diliminde biçimlendirilir; bu mimaride ESP8266 donanım yazılımında hiçbir değişiklik yapılmamıştır.</li>
+  </ul>
+
+  <h3 class="alt-bolum">4.3. UML Sıralama (Sequence) Diyagramı — Acil Durum ve Otonom Müdahale</h3>
+  <figure class="gorsel">
+    <svg viewBox="0 0 820 358" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="UML Sequence Diyagramı">
+      <defs>
+        <marker id="seqOk" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#16325c" />
+        </marker>
+        <marker id="seqKirmizi" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#b91c1c" />
+        </marker>
+        <marker id="seqTuruncu" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#c2410c" />
+        </marker>
+        <marker id="seqYesil" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#0f766e" />
+        </marker>
+      </defs>
+
+      <!-- Katilimci kutulari -->
+      <g font-size="8.6" font-weight="700" text-anchor="middle" fill="#ffffff">
+        <rect x="14"  y="12" width="102" height="32" rx="4" fill="#16325c" /><text x="65"  y="26">Sensör / Buton</text><text x="65"  y="37" font-weight="400" font-size="7.3">MPU6050/Gaz/Alev</text>
+        <rect x="142" y="12" width="102" height="32" rx="4" fill="#16325c" /><text x="193" y="26">ROL_SALON</text><text x="193" y="37" font-weight="400" font-size="7.3">veya Panik Düğüm</text>
+        <rect x="270" y="12" width="112" height="32" rx="4" fill="#244b85" /><text x="326" y="26">MQTT (8883) /</text><text x="326" y="37" font-weight="400" font-size="7.3">UDP Yedek (4210)</text>
+        <rect x="408" y="12" width="106" height="32" rx="4" fill="#16325c" /><text x="461" y="26">ROL_MUTFAK</text><text x="461" y="37" font-weight="400" font-size="7.3">SG90 D6 + LED D7</text>
+        <rect x="540" y="12" width="106" height="32" rx="4" fill="#16325c" /><text x="593" y="26">ROL_MASTER</text><text x="593" y="37" font-weight="400" font-size="7.3">Buzzer D7 + LED D6</text>
+        <rect x="672" y="12" width="134" height="32" rx="4" fill="#0f766e" /><text x="739" y="26">Web Panel / ntfy.sh</text><text x="739" y="37" font-weight="400" font-size="7.3">WSS 8084 • HTTPS 443</text>
+      </g>
+
+      <!-- Yasam cizgileri -->
+      <g stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,4">
+        <line x1="65"  y1="44" x2="65"  y2="342" />
+        <line x1="193" y1="44" x2="193" y2="342" />
+        <line x1="326" y1="44" x2="326" y2="342" />
+        <line x1="461" y1="44" x2="461" y2="342" />
+        <line x1="593" y1="44" x2="593" y2="342" />
+        <line x1="739" y1="44" x2="739" y2="342" />
+      </g>
+
+      <!-- Adimlar -->
+      <g font-size="8.0" fill="#0f172a">
+        <!-- 1 -->
+        <line x1="65" y1="70" x2="191" y2="70" stroke="#b91c1c" stroke-width="1.6" marker-end="url(#seqKirmizi)" />
+        <text x="128" y="64" text-anchor="middle" font-weight="700" fill="#b91c1c">1. Eşik Aşımı / Panik</text>
+        <text x="128" y="81" text-anchor="middle" font-size="7.1" fill="#475569">≥0.15 g (400 ms) veya Buton</text>
+
+        <!-- 2 -->
+        <line x1="193" y1="108" x2="324" y2="108" stroke="#c2410c" stroke-width="1.6" marker-end="url(#seqTuruncu)" />
+        <text x="259" y="102" text-anchor="middle" font-weight="700" fill="#c2410c">2. VANA_KAPAT</text>
+        <text x="259" y="119" text-anchor="middle" font-size="7.0" fill="#475569">acildurum/komut (yoksa UDP)</text>
+
+        <!-- 3 -->
+        <line x1="326" y1="130" x2="459" y2="130" stroke="#c2410c" stroke-width="1.6" marker-end="url(#seqTuruncu)" />
+        <text x="392" y="124" text-anchor="middle" font-weight="700" fill="#c2410c">3. Otonom Vana Kapat</text>
+
+        <!-- 3b self action on Mutfak -->
+        <rect x="467" y="136" width="108" height="24" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1" />
+        <text x="521" y="146" text-anchor="middle" font-size="7.2" font-weight="700" fill="#991b1b">Servo 90° (450 ms detach)</text>
+        <text x="521" y="156" text-anchor="middle" font-size="7.0" fill="#991b1b">D7 Uyarı LED Alarm Modu</text>
+
+        <!-- 4 -->
+        <line x1="193" y1="184" x2="324" y2="184" stroke="#16325c" stroke-width="1.6" marker-end="url(#seqOk)" />
+        <text x="259" y="178" text-anchor="middle" font-weight="700" fill="#16325c">4. acildurum/alarm</text>
+        <text x="259" y="195" text-anchor="middle" font-size="7.0" fill="#475569">JSON + Konum + Öncelik</text>
+
+        <!-- 5 -->
+        <line x1="326" y1="208" x2="591" y2="208" stroke="#16325c" stroke-width="1.6" marker-end="url(#seqOk)" />
+        <text x="458" y="202" text-anchor="middle" font-weight="700" fill="#16325c">5. Alarm Dağıtımı (Buzzer 2400 Hz + D6 LED)</text>
+
+        <!-- 6 -->
+        <line x1="326" y1="238" x2="737" y2="238" stroke="#0f766e" stroke-width="1.6" marker-end="url(#seqYesil)" />
+        <text x="532" y="232" text-anchor="middle" font-weight="700" fill="#0f766e">6. Telemetri &amp; Alarm → Panel Güncelleme (Harita + Sismograf + Tablo)</text>
+
+        <!-- 7 -->
+        <line x1="193" y1="268" x2="737" y2="268" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#seqYesil)" />
+        <text x="465" y="262" text-anchor="middle" font-weight="700" fill="#0f766e">7. Sıralı TLS HTTPS POST → ntfy.sh Mobil Bildirim (Harita Linkli)</text>
+
+        <!-- 8 Deprem on rapor -->
+        <line x1="193" y1="298" x2="324" y2="298" stroke="#16325c" stroke-width="1.5" marker-end="url(#seqOk)" />
+        <text x="259" y="292" text-anchor="middle" font-weight="700" fill="#16325c">8. Deprem Ön Rapor</text>
+        <text x="259" y="309" text-anchor="middle" font-size="6.9" fill="#475569">3000 ms sessizlik sonrası</text>
+        <line x1="326" y1="298" x2="737" y2="298" stroke="#16325c" stroke-width="1.5" marker-end="url(#seqOk)" />
+        <text x="532" y="292" text-anchor="middle" font-size="7.6" font-weight="700" fill="#16325c">acildurum/rapor/deprem (PGA, Süre, Şiddet)</text>
+
+        <!-- 9 Reset -->
+        <line x1="739" y1="328" x2="195" y2="328" stroke="#475569" stroke-width="1.5" marker-end="url(#seqOk)" />
+        <text x="465" y="322" text-anchor="middle" font-weight="700" fill="#334155">9. ALARM_SIFIRLA (Web Panel veya Herhangi Bir Butona 2 sn Basma) → Vana 0° Açık</text>
+      </g>
+    </svg>
+    <figcaption>[GÖRSEL 5: UML Sıralama (Sequence) Diyagramı — Acil Durum ve Otonom Müdahale Akışı]</figcaption>
+  </figure>
+
+  <h3 class="alt-bolum">4.4. UML Durum (State) Makinesi Diyagramı</h3>
+  <figure class="gorsel">
+    <svg viewBox="0 0 820 286" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="UML Durum Makinesi Diyagramı">
+      <defs>
+        <marker id="stOk" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#16325c" />
+        </marker>
+        <marker id="stKirmizi" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#b91c1c" />
+        </marker>
+      </defs>
+
+      <!-- Ust Satir: Sistem/Alarm Ana Durum Makinesi -->
+      <rect x="8" y="8" width="804" height="162" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+      <text x="20" y="25" font-size="9.5" font-weight="800" fill="#16325c">A. Düğüm Alarm &amp; Aktüatör Durum Makinesi (Master / Mutfak / Salon)</text>
+
+      <!-- Baslangic noktasi -->
+      <circle cx="34" cy="84" r="7" fill="#16325c" />
+      <line x1="41" y1="84" x2="68" y2="84" stroke="#16325c" stroke-width="1.6" marker-end="url(#stOk)" />
+
+      <!-- Durumlar -->
+      <rect x="70" y="58" width="128" height="52" rx="10" fill="#e6f4ea" stroke="#0f766e" stroke-width="1.8" />
+      <text x="134" y="79" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f766e">NORMAL</text>
+      <text x="134" y="93" text-anchor="middle" font-size="7.3" fill="#134e4a">Vana 0° Açık • LED/Buzzer</text>
+      <text x="134" y="103" text-anchor="middle" font-size="7.3" fill="#134e4a">Kapalı • Sensörler İzlemede</text>
+
+      <rect x="260" y="58" width="128" height="52" rx="10" fill="#fef3c7" stroke="#b45309" stroke-width="1.6" />
+      <text x="324" y="79" text-anchor="middle" font-size="9.2" font-weight="800" fill="#92400e">DOĞRULAMA</text>
+      <text x="324" y="93" text-anchor="middle" font-size="7.2" fill="#78350f">Alev 200ms • Gaz/Su 400ms</text>
+      <text x="324" y="103" text-anchor="middle" font-size="7.2" fill="#78350f">LM35 2000ms • İvme 400ms</text>
+
+      <rect x="450" y="58" width="144" height="52" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.8" />
+      <text x="522" y="79" text-anchor="middle" font-size="9.5" font-weight="800" fill="#991b1b">ALARM_AKTİF</text>
+      <text x="522" y="93" text-anchor="middle" font-size="7.2" fill="#7f1d1d">Vana 90° • LED Yanıp Söner</text>
+      <text x="522" y="103" text-anchor="middle" font-size="7.2" fill="#7f1d1d">Buzzer 2400Hz • ntfy Kuyruk</text>
+
+      <rect x="652" y="58" width="144" height="52" rx="10" fill="#ffedd5" stroke="#c2410c" stroke-width="1.6" />
+      <text x="724" y="79" text-anchor="middle" font-size="9" font-weight="800" fill="#9a3412">ALARM_SUSTURULDU</text>
+      <text x="724" y="93" text-anchor="middle" font-size="7.2" fill="#7c2d12">Buzzer Susar • Vana 90°</text>
+      <text x="724" y="103" text-anchor="middle" font-size="7.2" fill="#7c2d12">Kalır • Olay Takibi Sürer</text>
+
+      <!-- Gecis oklari -->
+      <line x1="198" y1="84" x2="258" y2="84" stroke="#16325c" stroke-width="1.5" marker-end="url(#stOk)" />
+      <text x="228" y="78" text-anchor="middle" font-size="7.0" font-weight="700" fill="#16325c">Eşik</text>
+
+      <line x1="388" y1="84" x2="448" y2="84" stroke="#b91c1c" stroke-width="1.6" marker-end="url(#stKirmizi)" />
+      <text x="418" y="78" text-anchor="middle" font-size="7.0" font-weight="700" fill="#b91c1c">Onaylandı</text>
+
+      <path d="M 324 110 Q 228 134 134 112" fill="none" stroke="#475569" stroke-width="1.2" marker-end="url(#stOk)" />
+      <text x="228" y="131" text-anchor="middle" font-size="6.9" fill="#475569">Parazit / Kısa Sinyal</text>
+
+      <line x1="594" y1="84" x2="650" y2="84" stroke="#16325c" stroke-width="1.5" marker-end="url(#stOk)" />
+      <text x="622" y="78" text-anchor="middle" font-size="6.9" font-weight="700" fill="#16325c">SUSTUR</text>
+
+      <!-- Reset donusleri -->
+      <path d="M 724 110 L 724 150 L 134 150 L 134 112" fill="none" stroke="#16325c" stroke-width="1.4" marker-end="url(#stOk)" />
+      <path d="M 522 110 L 522 150" fill="none" stroke="#16325c" stroke-width="1.4" />
+      <text x="430" y="145" text-anchor="middle" font-size="7.3" font-weight="700" fill="#16325c">ALARM_SIFIRLA / NORMALE_DON / Herhangi Bir Butona ≥ 2000 ms Uzun Basma (Vana 0° Açık)</text>
+
+      <!-- Panik kisayol -->
+      <path d="M 134 58 Q 328 24 522 56" fill="none" stroke="#b91c1c" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#stKirmizi)" />
+      <rect x="234" y="30" width="188" height="12" rx="2" fill="#f8fafc" />
+      <text x="328" y="39" text-anchor="middle" font-size="6.9" font-weight="700" fill="#b91c1c">Panik Butonu / Uzak VANA_KAPAT (Doğrudan)</text>
+
+      <!-- Alt Satir: Konum (GpsAsama) & Ag Durumu -->
+      <rect x="8" y="182" width="804" height="94" rx="7" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" />
+      <text x="20" y="199" font-size="9.5" font-weight="800" fill="#16325c">B. Konum Alt Sistemi Durum Akışı (GpsAsama — konum_yedek.h)</text>
+
+      <rect x="22"  y="214" width="108" height="36" rx="8" fill="#e8f0fe" stroke="#244b85" stroke-width="1.4" /><text x="76"  y="235" text-anchor="middle" font-size="7.9" font-weight="700" fill="#16325c">BASLATILIYOR</text>
+      <rect x="158" y="214" width="122" height="36" rx="8" fill="#e8f0fe" stroke="#244b85" stroke-width="1.4" /><text x="219" y="230" text-anchor="middle" font-size="7.9" font-weight="700" fill="#16325c">NMEA_BEKLENIYOR</text><text x="219" y="241" text-anchor="middle" font-size="6.8" fill="#475569">→ NMEA_GELIYOR</text>
+      <rect x="308" y="214" width="132" height="36" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.4" /><text x="374" y="230" text-anchor="middle" font-size="7.9" font-weight="700" fill="#92400e">UYDU_ARANIYOR</text><text x="374" y="241" text-anchor="middle" font-size="6.8" fill="#78350f">10 sn GSV/SNR Log</text>
+      <rect x="470" y="214" width="132" height="36" rx="8" fill="#e6f4ea" stroke="#0f766e" stroke-width="1.6" /><text x="536" y="230" text-anchor="middle" font-size="8.0" font-weight="800" fill="#0f766e">KILITLENDI</text><text x="536" y="241" text-anchor="middle" font-size="6.8" fill="#134e4a">GPS_UYDU Aktif</text>
+      <rect x="634" y="214" width="162" height="36" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.6" /><text x="715" y="230" text-anchor="middle" font-size="8.0" font-weight="800" fill="#334155">YEDEK_KONUM</text><text x="715" y="241" text-anchor="middle" font-size="6.8" fill="#475569">TANIMLI_KONUM (Sabit)</text>
+
+      <line x1="130" y1="232" x2="156" y2="232" stroke="#16325c" stroke-width="1.4" marker-end="url(#stOk)" />
+      <line x1="280" y1="232" x2="306" y2="232" stroke="#16325c" stroke-width="1.4" marker-end="url(#stOk)" />
+      <line x1="440" y1="232" x2="468" y2="232" stroke="#16325c" stroke-width="1.4" marker-end="url(#stOk)" />
+      <line x1="602" y1="232" x2="632" y2="232" stroke="#475569" stroke-width="1.4" stroke-dasharray="4,2" marker-end="url(#stOk)" />
+      <text x="617" y="225" text-anchor="middle" font-size="6.2" fill="#475569">Kayıp</text>
+
+      <text x="410" y="266" text-anchor="middle" font-size="7.1" fill="#475569">
+        Ağ akışı: WIFI_ARANIYOR → WIFI_BAGLI_UDP_AKTIF (4210) → MQTT_BAGLI (8883); ntfy sırasında geçici MQTT_GECICI_KAPALI • Reset: 30 sn kilit aşımı veya KONUM_SIFIRLA.
+      </text>
+    </svg>
+    <figcaption>[GÖRSEL 6: UML Durum (State) Makinesi Diyagramı — Sistem, Aktüatör ve Konum Geçişleri]</figcaption>
+  </figure>
+
+  <h3 class="alt-bolum">4.5. Sıfırlama, Susturma ve Buzzer Kontrol Politikası</h3>
+  <p>
+    Sistem; MQTT/UDP komutları (<code>ALARM_SIFIRLA</code>, <code>ALARM_IPTAL</code>, <code>NORMALE_DON</code>),
+    üç düğümden herhangi birinin panik butonuna <code>≥ 2000 ms</code> uzun basılması (<code>gonderen</code> yankı
+    korumalı merkezi yayın) veya seri porttan <code>ALARM_SUSTUR</code>/<code>ALARM_SIFIRLA</code> yazılması ile
+    deterministik olarak normale döner. Web kontrol paneli üzerinden gönderilen <code>BUZZER_PASIF</code> ve
+    <code>BUZZER_AKTIF</code> komutları Master düğümünün fiziksel buzzer durumunu canlı telemetri
+    (<code>buzzerAktif</code>) ile senkronize eder.
+  </p>
+
+  <!-- ===================== BOLUM 5 ===================== -->
+  <h2 class="bolum sayfa-basi">5. İŞ FİKRİ VE BUSINESS MODEL CANVAS</h2>
+  <p>
+    <strong>İş Fikri:</strong> Mevcut konut ve küçük işletmelere kablolama tadilatı gerektirmeden kurulan, internet
+    kesintilerinde bile yerel ağ üzerinden vana kapatma ve alarm koordinasyonu yapabilen modüler akıllı güvenlik kiti
+    (<em>"AcilNet Modüler Güvenlik Kiti"</em>).
+  </p>
+
+  <h3 class="alt-bolum">5.1. Hedef Kitle Analizi</h3>
+  <ul>
+    <li><strong>Birincil Hedef Kitle (B2C):</strong> Deprem kuşağında yaşayan apartman sakinleri, müstakil ev sahipleri ve yaşlı/yalnız yaşayan bireylerin yakınları.</li>
+    <li><strong>İkincil Hedef Kitle (B2B):</strong> Küçük ve orta ölçekli işletmeler (restoran mutfakları, fırınlar, atölyeler, arşiv/sunucu odaları) ile apartman/site yönetimleri.</li>
+    <li><strong>Kurumsal İş Ortakları:</strong> Konut sigorta şirketleri (risk azaltıcı cihaz indirimi sunan poliçeler) ve akıllı bina müteahhitleri.</li>
+  </ul>
+
+  <h3 class="alt-bolum">5.2. Business Model Canvas (9 Bloklu Osterwalder Yerleşimi)</h3>
+  <div class="kanvas-kapsayici">
+    <div class="kanvas-ust-serit">
+      <span>AcilNet Modüler Güvenlik Kiti — Business Model Canvas</span>
+      <span>BSM 313 • Sakarya Üniversitesi • 2026</span>
+    </div>
+    <div class="kanvas-izgara">
+      <div class="kb k-ortak">
+        <h4>8. Temel Ortaklıklar</h4>
+        <ul>
+          <li>Elektronik komponent ve sensör tedarikçileri (ESP8266, MQ-2, LM35, MPU-6050, GPS)</li>
+          <li>Doğalgaz / tesisat vana üreticileri</li>
+          <li>Bulut altyapı sağlayıcıları (EMQX Cloud, ntfy.sh)</li>
+          <li>Konut sigorta şirketleri (prim indirimi)</li>
+          <li>Akıllı bina müteahhitleri</li>
+        </ul>
+      </div>
+      <div class="kb k-faaliyet">
+        <h4>7. Temel Faaliyetler</h4>
+        <ul>
+          <li>Donanım üretimi ve sensör kalibrasyonu</li>
+          <li>Gömülü yazılım (MQTT + UDP) geliştirme</li>
+          <li>Bulut panel ve bildirim bakımı</li>
+          <li>Saha testleri ve teknik destek</li>
+        </ul>
+      </div>
+      <div class="kb k-kaynak">
+        <h4>6. Temel Kaynaklar</h4>
+        <ul>
+          <li>Hibrit haberleşme mimarisi (MQTT + UDP)</li>
+          <li>Tek taslaklı 3 rollü ESP8266 kodu</li>
+          <li>EMQX broker &amp; web kontrol paneli</li>
+          <li>Donanım tedarik zinciri ve yazılım ekibi</li>
+        </ul>
+      </div>
+      <div class="kb vurgu k-deger">
+        <h4>2. Değer Önerisi</h4>
+        <ul>
+          <li><strong>Tadilatsız kurulum:</strong> Kablolama kırmadan oda bazlı modüler yapı</li>
+          <li><strong>Kesintisiz güvenlik:</strong> İnternet kesilse dahi UDP yedekleme ile otonom vana kapatma</li>
+          <li><strong>Çoklu tehlike:</strong> Yangın, gaz, yüksek sıcaklık, deprem, su baskını ve panik tek kitte</li>
+          <li><strong>Çift yönlü kontrol:</strong> Canlı harita, sismograf ve uzaktan vana/buzzer yönetimi</li>
+          <li><strong>Konumlu bildirim:</strong> Kuyruk korumalı, harita linkli mobil push uyarısı</li>
+        </ul>
+      </div>
+      <div class="kb k-iliski">
+        <h4>4. Müşteri İlişkileri</h4>
+        <ul>
+          <li>Mobil / Web panel ile 7/24 canlı izleme</li>
+          <li>LWT çevrimiçi/çevrimdışı takibi</li>
+          <li>Otomatik sensör sağlık bildirimleri</li>
+          <li>Uzaktan test ve teknik destek</li>
+        </ul>
+      </div>
+      <div class="kb k-kanal">
+        <h4>3. Kanallar</h4>
+        <ul>
+          <li>E-ticaret platformları &amp; web sitesi</li>
+          <li>Yapı marketler ve güvenlik bayileri</li>
+          <li>Sigorta şirketi kampanyaları</li>
+          <li>Web Kontrol Paneli ve ntfy.sh uygulaması</li>
+        </ul>
+      </div>
+      <div class="kb k-segment">
+        <h4>1. Müşteri Segmentleri</h4>
+        <ul>
+          <li>Deprem bölgesindeki konut sahipleri (B2C)</li>
+          <li>Yaşlı / yalnız yaşayan birey yakınları</li>
+          <li>Restoran, fırın, atölye ve sunucu odaları (B2B)</li>
+          <li>Apartman / site yönetimleri</li>
+          <li>Konut sigortası sağlayıcıları</li>
+        </ul>
+      </div>
+      <div class="kb k-maliyet">
+        <h4>9. Maliyet Yapısı</h4>
+        <ul>
+          <li>Mikrodenetleyici, sensör ve aktüatör tedarik/montaj maliyetleri (prototip ~1.450 TL)</li>
+          <li>Bulut sunucu, EMQX MQTT trafik ve ölçekleme giderleri</li>
+          <li>Ar-Ge, kalibrasyon ve saha doğrulama süreçleri</li>
+          <li>Paketleme, lojistik ve teknik destek operasyonları</li>
+        </ul>
+      </div>
+      <div class="kb k-gelir">
+        <h4>5. Gelir Akışları</h4>
+        <ul>
+          <li>Başlangıç donanım kiti satışı (Master + Mutfak + Salon paketi)</li>
+          <li>İsteğe bağlı ek oda ve sensör genişletme modülleri</li>
+          <li>Kurumsal / site yönetimi için yıllık bulut izleme aboneliği</li>
+          <li>Sigorta iş birliği paket ve yönlendirme gelirleri</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <figure class="gorsel" style="border:none; padding:0; margin-top:2px;">
+    <figcaption>[GÖRSEL 7: AcilNet Modüler Güvenlik Kiti — 9 Bloklu İş Modeli Kanvası (Osterwalder Formatı)]</figcaption>
+  </figure>
+
+  <!-- ===================== BOLUM 6 ===================== -->
+  <h2 class="bolum sayfa-basi">6. BÜYÜK VERİ ANALİZİ VE ALTYAPI TASARIMI</h2>
+  <p>
+    Sistemin binlerce konut ve işletmede yaygınlaştığı senaryoda; her düğümden saniyeler/dakikalar bazında akan ivme
+    (X-Y-Z), gaz/duman yoğunluğu, sıcaklık, su teması ve GPS konum verileri yüksek hacimli (<em>Volume</em>), yüksek
+    hızlı (<em>Velocity</em>) ve çeşitli (<em>Variety</em>) bir Büyük Veri kaynağı oluşturur [4].
+  </p>
+
+  <h3 class="alt-bolum">6.1. Çıkarılabilecek Anlamlı Bilgiler ve Toplumsal Fayda</h3>
+  <ul>
+    <li><strong>Bölgesel Deprem Erken Uyarı ve Hasar Yoğunluk Haritası:</strong> Farklı mahallelerdeki <code>ROL_SALON</code> düğümlerinden eşzamanlı gelen sarsıntı verileri kümelendiğinde, yayılım hızı ve yapısal sarsıntı şiddeti haritalanarak AFAD/itfaiye ekiplerine öncelikli müdahale bölgeleri önerilebilir.</li>
+    <li><strong>Kentsel Yangın ve Gaz Kaçağı Risk Analizi:</strong> Mutfak düğümlerinden gelen gaz/duman anomali sıklığı mevsimsel ve bölgesel olarak analiz edilerek önleyici denetim çalışmaları planlanabilir.</li>
+    <li><strong>Kestirimci Bakım (Predictive Maintenance):</strong> MQ-2 sensörlerinin taban direnç kayması veya besleme voltaj düşüşleri zaman serisi analiziyle izlenerek sensör arızalanmadan bakım uyarısı verilebilir [4].</li>
+    <li><strong>Sigorta Risk Skorlaması:</strong> Cihazların aktif çalışma oranı ve erken müdahale kayıtları üzerinden konutlara dinamik risk puanı oluşturularak sigorta primlerinde adil indirim sağlanabilir.</li>
+  </ul>
+
+  <h3 class="alt-bolum">6.2. Önerilen Büyük Veri Altyapısı ve Gerekçeleri</h3>
+  <ul>
+    <li><strong>1. Veri Toplama ve Akış Katmanı (Apache Kafka / EMQX Enterprise):</strong> Milyonlarca MQTT mesajının veri kaybı olmadan yüksek hızda kuyruklanması ve yatay ölçeklenebilmesi için kullanılır.</li>
+    <li><strong>2. Gerçek Zamanlı Akış İşleme (Apache Flink / Spark Streaming):</strong> Eşzamanlı sarsıntı veya yangın anomalilerini milisaniyeler içinde yakalayıp bölgesel erken uyarı üretmek için seçilmiştir.</li>
+    <li><strong>3. Zaman Serisi ve Analitik Depolama (TimescaleDB / InfluxDB + Parquet):</strong> Zaman damgalı sensör verilerinde hızlı sorgulama için zaman serisi veritabanı; uzun vadeli makine öğrenmesi eğitimleri için veri gölü tercih edilmiştir.</li>
+    <li><strong>4. Makine Öğrenmesi ve Görselleştirme (Python Scikit-Learn/PyTorch + Grafana):</strong> Yanlış alarmları eleyen anomali sınıflandırma modelleri eğitmek ve canlı risk haritalarını görselleştirmek için kullanılır.</li>
+  </ul>
+
+  <!-- ===================== BOLUM 7 ===================== -->
+  <h2 class="bolum sayfa-basi">7. DENEYSEL TEST BULGULARI, SONUÇ VE GELECEK ÇALIŞMALAR</h2>
+  <p>Kurulan prototip üzerinde gerçekleştirilen canlı doğrulama testleri, gözlemlenen teknik sınırlılıklar ve sistemin geliştirilebilecek yönleri aşağıda sunulmuştur:</p>
+
+  <h3 class="alt-bolum">7.1. Gerçekleştirilen Doğrulama Senaryoları ve Bulgular</h3>
+  <ul>
+    <li><strong>Alev, Gaz ve Sıcaklık Müdahalesi (ROL_MUTFAK):</strong> IR alev (<code>D1</code>), MQ-2 gaz/duman (<code>D5</code>), LM35 sıcaklık (<code>A0</code>) ve panik butonu (<code>D2</code>) tetiklemelerinde <code>delay()</code> kullanılmadan ortalama &lt;150 ms içinde SG90 servo vananın (<code>D6</code>) kapalı konuma (90°) alındığı ve <code>ROL_MASTER</code> üzerinden sesli/görsel alarmın başlatıldığı doğrulanmıştır. Servo akım darbesinin UART ve ADC okumalarını etkilemesini önlemek için LM35 okuması servo hareketi boyunca atlanmış, log/telemetri 150 ms ertelenmiş ve 450 ms sonunda <code>detach()</code> ile PWM kesilmiştir.</li>
+    <li><strong>Sismik / Deprem Algılama ve Otonom Vana Kapatma (ROL_SALON):</strong> MPU-6050 sensörü (200 örnekli bloklamayan kalibrasyon) ile ≥0.08 g sarsıntı ve ≥0.15 g kritik eşik senaryolarında <code>VANA_KAPAT</code> komutunun iletildiği, Mutfak uyarı LED'inin alarm moduna geçtiği ve 3000 ms sessizlik sonrasında deprem ön raporunun (<code>acildurum/rapor/deprem</code>) üretildiği doğrulanmıştır.</li>
+    <li><strong>Çevrimdışı Yedekleme ve Bildirim Akışı:</strong> İnternet veya EMQX Cloud (8883 TLS / 8084 WSS) kesildiğinde düğümlerin yerel ağda UDP 4210 broadcast kanalına geçerek alarm, vana kapatma ve sistem sıfırlama senaryolarını kesintisiz sürdürdüğü; 4 elemanlı sabit <code>ntfy</code> kuyruğu ile bekleyen deprem ön raporunun bağlantı döndüğünde iletildiği gözlemlenmiştir.</li>
+    <li><strong>Susturma, Buzzer Kontrolü ve Sıfırlama Akışı:</strong> MQTT/UDP komutları (<code>ALARM_SUSTUR</code>, <code>ALARM_SIFIRLA</code>, <code>NORMALE_DON</code>, <code>BUZZER_PASIF</code>/<code>BUZZER_AKTIF</code>), seri port komutları ve üç panik butonundan herhangi birine ≥2000 ms uzun basma ile tüm düğümlerin, buzzer, LED ve vana durumlarının deterministik biçimde yönetildiği doğrulanmıştır.</li>
+    <li><strong>Bulut Kayıt Katmanı ve Geçmiş Olaylar Doğrulaması:</strong> EMQX Cloud HTTP Server Webhook → Apps Script <code>doPost</code> → Firebase Realtime Database <code>/olay_gunlugu</code> hattı canlı olarak doğrulanmıştır (<code>Salt Okunur Bağlı</code>, 18 kayıt). Deprem tetiklemelerinde <code>acildurum/alarm</code> (<code>DEPREM_KRITIK</code>) ve <code>acildurum/rapor/deprem</code> (<code>ORTA_KRITIK</code>) kayıtlarının <code>Europe/Istanbul</code> saat diliminde doğru <code>oturum_id</code> (<code>2026-12-24</code>) ile görüntülendiği; SQL <code>WHERE</code> filtresi sonrasında yeni <code>CEVRIMICI</code> mesajlarının veritabanını şişirmediği teyit edilmiştir. Kayıt akışı tamamen bulutta çalıştığından web paneli kapalıyken de olaylar arşivlenmektedir.</li>
+  </ul>
+
+  <h3 class="alt-bolum">7.2. Gözlemlenen Sınırlılıklar ve Genel Sonuç</h3>
+  <ul>
+    <li><strong>Kararlılık ve Güvenlik:</strong> Bloklamayan <code>millis()</code> yapısı, <code>GPIO15 (D8)</code> pininin kullanılmaması ve ortak <code>GND</code> hattı sayesinde çoklu sensör/aktüatör çalışmasında kilitlenme veya istenmeyen yeniden başlatma yaşanmamıştır. (Test sırasında arızalı/soğuk lehimli NodeMCU <code>GND</code> pininin LM35 analog okumasında sapmaya yol açtığı tespit edilip sağlam <code>GND</code> hattıyla giderilmiştir.)</li>
+    <li><strong>Mevcut Sınırlılıklar:</strong> ESP8266'nın sınırlı RAM kapasitesi nedeniyle <code>ntfy.sh</code> HTTPS gönderimi öncesi MQTT oturumunun geçici kapatılması bildirim anında kısa süreli kesinti yaratmaktadır. Prototip aşamasında TLS doğrulamasında <code>setInsecure()</code> kullanılması ve iç mekânda GPS uydu kilidinin zayıflayabilmesi (<code>TANIMLI_KONUM</code> yedeğine geçiş) başlıca sınırlılıklardır.</li>
+    <li><strong>Genel Değerlendirme:</strong> Tasarlanan üç düğümlü sistem; erken algılama, otonom vana kapatma, bulut izleme/kontrol ve yerel UDP yedeklemesini bir arada sunarak internet kesintilerinde dahi temel acil durum sürekliliğini sağlamaktadır.</li>
+  </ul>
+
+  <h3 class="alt-bolum">7.3. Geliştirilebilecek Yönler ve Gelecek Çalışmalar</h3>
+  <ul>
+    <li><strong>Güvenlik ve Sertifika Yönetimi:</strong> Prototipte kullanılan <code>setInsecure()</code> yerine üretim ortamında EMQX Cloud ve <code>ntfy.sh</code> bağlantıları için kalıcı Root CA sertifika doğrulaması ve cihaz başına benzersiz kimlik doğrulama eklenebilir [1].</li>
+    <li><strong>Aktüatör ve Güç Yönetimi:</strong> SG90 mikro servo vana simülasyonu yerine gerçek doğalgaz/su hatlarına uygun yüksek torklu motorlu vana veya selenoid aktüatörler ile kesintisiz güç kaynağı (UPS / pil yedekleme) entegre edilebilir.</li>
+    <li><strong>Konum ve Algılama Kararlılığı:</strong> İç mekânda GPS sinyalinin zayıfladığı durumlarda <code>TANIMLI_KONUM</code> yedeği Wi-Fi/BLE sinyal gücü veya oda eşleştirme bilgisiyle desteklenebilir; ortam gürültüsüne karşı çoklu sensör füzyonu ve gelişmiş kalibrasyon profilleri eklenebilir.</li>
+    <li><strong>Bildirim ve Kuyruk Dayanıklılığı:</strong> Daha yüksek bellek kapasiteli bir denetleyiciyle (örn. ESP32) <code>ntfy.sh</code> ve MQTT oturumları eşzamanlı yürütülerek geçici kesinti giderilebilir; çevrimdışı <code>ntfy</code> kuyruğu (4 kayıt) ve deprem ön raporu tamponu kalıcı belleğe (LittleFS/EEPROM) taşınabilir.</li>
+    <li><strong>Ölçeklenebilirlik ve Büyük Veri Analitiği:</strong> Çoklu konut/işletme yayılımında veriler Kafka/EMQX akışı, Flink/Spark gerçek zamanlı işleme ve TimescaleDB/InfluxDB + Parquet depolama katmanlarına aktarılarak yanlış alarm azaltma, kestirimci bakım ve bölgesel risk haritalama modelleri geliştirilebilir [4].</li>
+  </ul>
+
+  <!-- ===================== BOLUM 8 ===================== -->
+  <h2 class="bolum">8. KAYNAKÇA</h2>
+  <ol class="kaynakca">
+    <li>[1] O. Taş ve F. Kiani, “Nesnelerin interneti (IoT) ve kablosuz algılayıcı ağların güvenliğine yapılan saldırıların tespit edilmesi ve önlenmesi,” <em>Politeknik Dergisi</em>, c. 24, sy. 1, ss. 219–235, 2021.</li>
+    <li>[2] E. Özdoğan ve O. A. Erdem, “Nesnelerin İnterneti için hibrit uygulama katmanı protokol tasarımı,” <em>Mühendislik Bilimleri ve Tasarım Dergisi (MBTD)</em>, c. 8, sy. 1, ss. 285–304, Mar. 2020, doi: 10.21923/jesd.530295.</li>
+    <li>[3] L. Gökrem ve M. Bozuklu, “Nesnelerin İnterneti: Yapılan çalışmalar ve ülkemizdeki mevcut durum,” <em>Gaziosmanpaşa Bilimsel Araştırma Dergisi</em>, sy. 13, ss. 47–68, 2016.</li>
+    <li>[4] T. Ercan ve M. Kutay, “Endüstride Nesnelerin İnterneti (IoT) uygulamaları,” <em>Afyon Kocatepe Üniversitesi Fen ve Mühendislik Bilimleri Dergisi</em>, c. 16, sy. 3, ss. 599–607, Ara. 2016. Erişim: https://izlik.org/JA28UL68JL</li>
+  </ol>
+
+</body>
+</html>

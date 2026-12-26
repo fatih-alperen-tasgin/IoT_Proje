@@ -12,8 +12,9 @@
 
 // --- KIMLIK VE KONU TANIMLARI ---
 static const char* MASTER_CIHAZ_KIMLIGI  = "acildurum_master_01";
-static const char* MASTER_KONU_DURUM     = "acildurum/durum/master";
-static const char* MASTER_KONU_TELEMETRI = "acildurum/telemetri/master";
+static const char* MASTER_KONU_DURUM       = "acildurum/durum/master";
+static const char* MASTER_KONU_TELEMETRI   = "acildurum/telemetri/master";
+static const char* MASTER_KONU_BUZZER_AYAR = "acildurum/ayar/buzzer";
 
 // --- PIN TANIMLARI (GPIO15/D8 boot riski nedeniyle kullanilmadi; GPS D2/D1 konum_yedek.h icindedir) ---
 static const uint8_t BUZZER_PIN              = 13; // D7 -> 14mm Pasif Buzzer (+)
@@ -53,6 +54,7 @@ static const size_t        MASTER_NTFY_GOVDE_SINIR       = 300;
 static bool alarmAktifMi               = false;
 static bool alarmSusturulduMu          = false;
 static bool panikButonuAktifMi         = true;
+static bool buzzerAktifMi              = true;
 static bool testModuAktifMi            = false;
 static bool buzzerDurumu               = false;
 static bool buzzerCalisiyorMu          = false;
@@ -68,6 +70,7 @@ static char ntfyKuyrukGovde[MASTER_NTFY_KUYRUK_KAPASITE][MASTER_NTFY_GOVDE_SINIR
 static bool ntfyKuyrukKritik[MASTER_NTFY_KUYRUK_KAPASITE] = {false, false, false, false};
 static uint8_t ntfyKuyrukAdet          = 0;
 static char sonOlayBilgisi[48]         = "NORMAL";
+static char sonOlayCihaz[24]           = "Master";
 
 static unsigned long sonTelemetriZamani  = 0;
 static unsigned long sonButonZamani      = 0;
@@ -79,17 +82,21 @@ const char* rolAdi() { return "Master Unite (Antre)"; }
 const char* rolCihazKimligi() { return MASTER_CIHAZ_KIMLIGI; }
 const char* rolDurumKonusu() { return MASTER_KONU_DURUM; }
 
-static void buzzerCal(uint16_t frekansHz) {
-  tone(BUZZER_PIN, frekansHz);
-  buzzerCalisiyorMu = true;
+// Buzzer'i hangi durumda olursa olsun kesin olarak susturur.
+static void buzzerSustur() {
+  noTone(BUZZER_PIN);
+  buzzerCalisiyorMu = false;
+  digitalWrite(BUZZER_PIN, LOW);
 }
 
-static void buzzerSustur() {
-  if (buzzerCalisiyorMu) {
-    noTone(BUZZER_PIN);
-    buzzerCalisiyorMu = false;
+// Panelden buzzer kapatildiysa (buzzerAktifMi=false) hicbir alarm veya test ses uretmez.
+static void buzzerCal(uint16_t frekansHz) {
+  if (!buzzerAktifMi) {
+    buzzerSustur();
+    return;
   }
-  digitalWrite(BUZZER_PIN, LOW);
+  tone(BUZZER_PIN, frekansHz);
+  buzzerCalisiyorMu = true;
 }
 
 static const char* masterNtfySebepEtiketi(const char* sebep) {
@@ -150,6 +157,7 @@ static bool masterNtfySebepKritikMi(const char* sebep) {
   return (strcmp(sebep, "SISTEM_TESTI_BASARILI") != 0 && strcmp(sebep, "SISTEM_TESTI") != 0);
 }
 
+// Sabit 4 elemanli cevrimdisi ntfy kuyrugunu temizler (dinamik bellek ayirmaz).
 static void masterNtfyKuyrukTemizle() {
   for (size_t i = 0; i < MASTER_NTFY_KUYRUK_KAPASITE; i++) {
     ntfyKuyrukSebep[i][0]  = '\0';
@@ -207,6 +215,7 @@ static bool masterNtfyMetniOlustur(
   return ntfyKonumluGovdeOlustur(hedef, etkinSinir, ustMetin, konum, true);
 }
 
+// Bildirimi konum bilgisiyle 4 slotlu kuyruga ekler; doluysa once kritik olmayan kaydi cikarir.
 static void ntfyBildirimSirayaAl(const char* cihazAdi, const char* sebep) {
   const char* guvenliSebep = metinBosMu(sebep) ? "ACIL_DURUM" : sebep;
   if (metinBosMu(NTFY_KANAL_ADI)) {
@@ -267,6 +276,7 @@ static void ntfyBildirimSirayaAl(const char* cihazAdi, const char* sebep) {
   }
 }
 
+// ntfy.sh servisine HTTPS POST gonderir; RAM tasarrufu icin EMQX TLS oturumunu gecici kapatir.
 static void ntfyBildirimGonder(const char* sebep, const char* baslik, const char* govde) {
   if (WiFi.status() != WL_CONNECTED || metinBosMu(NTFY_KANAL_ADI) || metinBosMu(govde)) {
     return;
@@ -356,6 +366,25 @@ static void ntfyKuyrugunuIsle() {
   ntfyBildirimGonder(sebep, baslik, govde);
 }
 
+// Master panik butonuna basildiginda Mutfak'a VANA_KAPAT gonderir (once MQTT, yoksa yerel UDP).
+static void masterVanaKapatKomutuGonder() {
+  JsonBelge belge;
+  belge["komut"]  = "VANA_KAPAT";
+  belge["kaynak"] = "Master_Panik";
+
+  if (mqttJsonYayinla(KONU_KOMUT, belge, false)) {
+    komutSeriYazdir("VANA_KAPAT", "OTONOM_MQTT_GONDERILDI");
+    return;
+  }
+
+  belge["tur"]    = "KOMUT";
+  belge["kaynak"] = "Master_Yerel_UDP";
+  if (yerelUdpJsonYayinla(belge)) {
+    komutSeriYazdir("VANA_KAPAT", "OTONOM_UDP_GONDERILDI");
+  }
+}
+
+// Master kaynakli alarmi MQTT (yoksa UDP) uzerinden yayinlar ve mobil bildirim kuyruguna ekler.
 static void masterAlarmYayinla(const char* cihazAdi, const char* sebep, int deger) {
   KonumPaketi konum = konumYoneticisi.mevcutKonumuGetir();
   const char* guvenliCihaz = metinBosMu(cihazAdi) ? "Master" : cihazAdi;
@@ -388,15 +417,19 @@ void rolTelemetriGonder() {
   belge["alarmAktif"]      = alarmAktifMi;
   belge["alarmSusturuldu"] = alarmSusturulduMu;
   belge["panikAktif"]      = panikButonuAktifMi;
+  belge["buzzerAktif"]     = buzzerAktifMi;
   belge["sonOlay"]         = sonOlayBilgisi;
+  belge["sonOlayCihaz"]    = sonOlayCihaz;
 
   mqttJsonYayinla(MASTER_KONU_TELEMETRI, belge, false);
 }
 
 void rolMqttBaglandi() {
   mqttIstemci.subscribe(KONU_ALARM, 1);
+  mqttIstemci.subscribe(MASTER_KONU_BUZZER_AYAR, 1);
 }
 
+// Master'daki alarm, buzzer, LED ve test durumlarini temizler; Wi-Fi yokken bekleyen ntfy kayitlarini korur.
 static void masterYerelAlarmSifirla(const char* komutAdi) {
   bool cevrimdisiNtfyKoru = (ntfyKuyrukAdet > 0 && WiFi.status() != WL_CONNECTED);
   alarmAktifMi = false;
@@ -410,6 +443,7 @@ static void masterYerelAlarmSifirla(const char* komutAdi) {
   digitalWrite(LED_PIN, LOW);
   metinGuvenliKopyala(sonOlayBilgisi, sizeof(sonOlayBilgisi),
                       panikButonuAktifMi ? "NORMAL" : "PANIK_PASIF");
+  metinGuvenliKopyala(sonOlayCihaz, sizeof(sonOlayCihaz), "Master");
   komutSeriYazdir(
     metinBosMu(komutAdi) ? "ALARM_SIFIRLA" : komutAdi,
     cevrimdisiNtfyKoru ? "ALARM_TEMIZLENDI (NTFY_BEKLEMEDE)" : "ALARM_TEMIZLENDI"
@@ -451,6 +485,7 @@ void rolMqttMesajIsle(const char* konu, JsonDocument& belge) {
 
     alarmAktifMi = true;
     alarmSusturulduMu = false;
+    metinGuvenliKopyala(sonOlayCihaz, sizeof(sonOlayCihaz), cihaz);
     metinGuvenliKopyala(sonOlayBilgisi, sizeof(sonOlayBilgisi), sebep);
     alarmSeriYazdir(cihaz, sonOlayBilgisi, konumYoneticisi.mevcutKonumuGetir());
     // Yerel UDP yedeginden gelen uzak alarmlar da konum snapshot'i ile ntfy kuyruguna alinir
@@ -461,7 +496,7 @@ void rolMqttMesajIsle(const char* konu, JsonDocument& belge) {
     return;
   }
 
-  if (strcmp(konu, KONU_KOMUT) == 0) {
+  if (strcmp(konu, KONU_KOMUT) == 0 || strcmp(konu, MASTER_KONU_BUZZER_AYAR) == 0) {
     const char* hedefMetni = belge["hedef"] | "";
     if (!masterHedefUygunMu(hedefMetni)) {
       return;
@@ -494,10 +529,12 @@ void rolMqttMesajIsle(const char* konu, JsonDocument& belge) {
         buzzerSustur();
         digitalWrite(LED_PIN, LOW);
         metinGuvenliKopyala(sonOlayBilgisi, sizeof(sonOlayBilgisi), "PANIK_PASIF");
+        metinGuvenliKopyala(sonOlayCihaz, sizeof(sonOlayCihaz), "Master");
       } else if (!alarmAktifMi) {
         buzzerSustur();
         digitalWrite(LED_PIN, LOW);
         metinGuvenliKopyala(sonOlayBilgisi, sizeof(sonOlayBilgisi), "PANIK_PASIF");
+        metinGuvenliKopyala(sonOlayCihaz, sizeof(sonOlayCihaz), "Master");
       }
       komutSeriYazdir(komut, "PANIK_BUTONU_PASIF");
     } else if (strcmp(komut, "PANIK_AKTIF") == 0) {
@@ -506,11 +543,21 @@ void rolMqttMesajIsle(const char* konu, JsonDocument& belge) {
         metinGuvenliKopyala(sonOlayBilgisi, sizeof(sonOlayBilgisi), "NORMAL");
       }
       komutSeriYazdir(komut, "PANIK_BUTONU_AKTIF");
+    } else if (strcmp(komut, "BUZZER_PASIF") == 0) {
+      buzzerAktifMi = false;
+      buzzerSustur();
+      komutSeriYazdir(komut, "BUZZER_PASIF");
+    } else if (strcmp(komut, "BUZZER_AKTIF") == 0) {
+      buzzerAktifMi = true;
+      komutSeriYazdir(komut, "BUZZER_AKTIF");
     } else if (strcmp(komut, "SISTEM_TESTI") == 0) {
       testModuAktifMi = true;
       testBaslangicZamani = millis();
-      buzzerCal(BUZZER_FREKANS_TEST_HZ);
+      if (buzzerAktifMi) {
+        buzzerCal(BUZZER_FREKANS_TEST_HZ);
+      }
       digitalWrite(LED_PIN, HIGH);
+      metinGuvenliKopyala(sonOlayCihaz, sizeof(sonOlayCihaz), "Master");
       metinGuvenliKopyala(sonOlayBilgisi, sizeof(sonOlayBilgisi), "SISTEM_TESTI");
       komutSeriYazdir(komut, "TEST_BASLADI");
       ntfyBildirimSirayaAl("Master", "SISTEM_TESTI_BASARILI");
@@ -526,6 +573,7 @@ void rolMqttMesajIsle(const char* konu, JsonDocument& belge) {
   }
 }
 
+// D5 panik butonunu izler: kisa basma alarm+vana kapatma, >=2 sn uzun basma tum sistemi sifirlama yapar.
 static void masterButonKontrolEt() {
   unsigned long simdi = millis();
   bool suAnBasiliMi = (digitalRead(BUTON_PIN) == LOW);
@@ -537,6 +585,7 @@ static void masterButonKontrolEt() {
     } else if (!butonUzunBasmaIslendiMi && (simdi - butonBaslangicMs >= BUTON_UZUN_BASMA_MS)) {
       butonUzunBasmaIslendiMi = true;
       masterYerelAlarmSifirla("YEREL_BUTON_2SN");
+      sistemAlarmSifirlaKomutuYayinla("Master_Buton_2sn");
       rolTelemetriGonder();
     }
     return;
@@ -556,12 +605,15 @@ static void masterButonKontrolEt() {
     sonButonZamani = simdi;
     alarmAktifMi = true;
     alarmSusturulduMu = false;
+    metinGuvenliKopyala(sonOlayCihaz, sizeof(sonOlayCihaz), "Master");
     metinGuvenliKopyala(sonOlayBilgisi, sizeof(sonOlayBilgisi), "MASTER_PANIK_BUTONU");
+    masterVanaKapatKomutuGonder();
     masterAlarmYayinla("Master", "MASTER_PANIK_BUTONU", 1);
     rolTelemetriGonder();
   }
 }
 
+// Test ve alarm durumuna gore D6 LED ve D7 pasif buzzer cikislarini 400 ms periyotla gunceller.
 static void uyariCikislariniGuncelle() {
   unsigned long simdi = millis();
 
@@ -583,7 +635,7 @@ static void uyariCikislariniGuncelle() {
     return;
   }
 
-  if (alarmSusturulduMu && buzzerCalisiyorMu) {
+  if ((!buzzerAktifMi || alarmSusturulduMu) && buzzerCalisiyorMu) {
     buzzerSustur();
   }
 
@@ -591,7 +643,7 @@ static void uyariCikislariniGuncelle() {
     sonBuzzerZamani = simdi;
     buzzerDurumu = !buzzerDurumu;
     digitalWrite(LED_PIN, buzzerDurumu ? HIGH : LOW);
-    if (!alarmSusturulduMu && buzzerDurumu) {
+    if (buzzerAktifMi && !alarmSusturulduMu && buzzerDurumu) {
       buzzerCal(BUZZER_FREKANS_ALARM_HZ);
     } else {
       buzzerSustur();

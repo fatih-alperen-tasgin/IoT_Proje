@@ -1,0 +1,18 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "olay_gunlugu": {
+      ".read": true,
+      ".write": false,
+      ".indexOn": ["zaman_damgasi", "dugum", "ay_anahtari"],
+      "$kayitId": {
+        ".validate": "newData.hasChildren(['zaman_damgasi', 'oturum_id', 'dugum', 'konu', 'olay_tipi', 'payload']) && newData.child('zaman_damgasi').isNumber() && newData.child('oturum_id').isString() && newData.child('oturum_id').val().length <= 64 && newData.child('dugum').isString() && newData.child('dugum').val().length <= 80 && newData.child('konu').isString() && newData.child('konu').val().length <= 160 && newData.child('olay_tipi').isString() && newData.child('olay_tipi').val().length <= 160 && newData.child('payload').isString() && newData.child('payload').val().length <= 1000 && (!newData.hasChild('ay_anahtari') || (newData.child('ay_anahtari').isString() && newData.child('ay_anahtari').val().length <= 16)) && (!newData.hasChild('sonuc') || (newData.child('sonuc').isString() && (newData.child('sonuc').val() === 'BEKLEMEDE' || newData.child('sonuc').val() === 'GERCEK_ALARM' || newData.child('sonuc').val() === 'HATALI_ALARM' || newData.child('sonuc').val() === 'TEST')))"
+      }
+    },
+    "aylik_ozet": {
+      ".read": true,
+      ".write": false
+    }
+  }
+}

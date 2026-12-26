@@ -98,8 +98,9 @@
           <span id="baglantiNokta" class="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true"></span>
           <span id="baglantiMetni">Simülasyon Modu</span>
         </span>
-        <button id="sesToggleBtn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
-          <i data-lucide="volume-2" class="w-4 h-4 text-amber-400" aria-hidden="true"></i>
+        <button id="sesToggleBtn" type="button" aria-pressed="false" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-400 transition">
+          <span id="sesIkonKapali" class="inline-flex items-center" aria-hidden="true"><i data-lucide="volume-x" class="w-4 h-4 text-slate-400"></i></span>
+          <span id="sesIkonAcik" class="hidden inline-flex items-center" aria-hidden="true"><i data-lucide="volume-2" class="w-4 h-4 text-amber-400"></i></span>
           <span id="sesDurumMetni">Buzzer Sesi: Kapalı</span>
         </button>
         <button id="ayarAcBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
@@ -115,6 +116,10 @@
         <button id="sekmeKontrolBtn" type="button" role="tab" aria-selected="true" focusgroupstart class="px-4 py-2.5 text-xs font-semibold text-slate-400 hover:text-white transition inline-flex items-center gap-1.5">
           <i data-lucide="layout-dashboard" class="w-3.5 h-3.5" aria-hidden="true"></i>
           Kontrol ve İzleme
+        </button>
+        <button id="sekmeGecmisBtn" type="button" role="tab" aria-selected="false" tabindex="-1" class="px-4 py-2.5 text-xs font-semibold text-slate-400 hover:text-white transition inline-flex items-center gap-1.5">
+          <i data-lucide="history" class="w-3.5 h-3.5" aria-hidden="true"></i>
+          Geçmiş Olaylar
         </button>
         <button id="sekmeLabBtn" type="button" role="tab" aria-selected="false" tabindex="-1" class="px-4 py-2.5 text-xs font-semibold text-slate-400 hover:text-white transition inline-flex items-center gap-1.5">
           <i data-lucide="cpu" class="w-3.5 h-3.5" aria-hidden="true"></i>
@@ -452,7 +457,100 @@
       </div>
     </div>
 
-    <!-- SEKME 2: DONANIM DENEY SIMULATORU (3 UNITE) -->
+    <!-- SEKME 2: GECMIS OLAYLAR (FIREBASE REALTIME DB SALT OKUNUR) -->
+    <div id="sekmeGecmisPanel" role="tabpanel" aria-labelledby="sekmeGecmisBtn" hidden="until-found">
+      <div class="space-y-4">
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+                <i data-lucide="database" class="w-4 h-4 text-sky-400" aria-hidden="true"></i>
+                Geçmiş Olaylar — Firebase Realtime Database (Salt Okunur)
+              </h2>
+              <p class="text-xs text-slate-400 mt-1">Canlı akış EMQX WSS üzerinden sürer; bu sekme yalnızca okuma yetkisiyle buluttaki son olay kayıtlarını getirir.</p>
+            </div>
+            <span id="gecmisDurumRozet" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">Firebase URL Tanımlı Değil</span>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5">
+              <p class="text-[11px] font-medium text-slate-400">Toplam Olay</p>
+              <p id="ozetToplamSayi" class="text-2xl font-bold text-white mt-0.5 tabular-nums">0</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-emerald-500/30 p-3.5">
+              <p class="text-[11px] font-medium text-emerald-300">Gerçek Alarm</p>
+              <p id="ozetGercekSayi" class="text-2xl font-bold text-emerald-400 mt-0.5 tabular-nums">0</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-rose-500/30 p-3.5">
+              <p class="text-[11px] font-medium text-rose-300">Hatalı Alarm</p>
+              <p id="ozetHataliSayi" class="text-2xl font-bold text-rose-400 mt-0.5 tabular-nums">0</p>
+            </div>
+            <div class="rounded-xl bg-slate-950/80 border border-amber-500/30 p-3.5">
+              <p class="text-[11px] font-medium text-amber-300">Hatalı Oran</p>
+              <p id="ozetOranMetin" class="text-2xl font-bold text-amber-400 mt-0.5 tabular-nums">%0</p>
+            </div>
+          </div>
+          <p id="ozetDagilimMetin" class="text-xs text-slate-400 mb-4 rounded-lg bg-slate-950/60 border border-slate-800/80 px-3 py-2">Dağılım: Kayıt yüklendiğinde düğüm bazlı adet, en sık olay türü ve bekleyen/test sayıları burada gösterilir.</p>
+
+          <div class="flex flex-wrap items-end gap-3 mb-4">
+            <div>
+              <label for="gecmisAyFiltre" class="block text-[11px] font-medium text-slate-400 mb-1">Ay Filtresi</label>
+              <select id="gecmisAyFiltre" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
+                <option value="TUMU">Tümü</option>
+              </select>
+            </div>
+            <div>
+              <label for="gecmisDugumFiltre" class="block text-[11px] font-medium text-slate-400 mb-1">Düğüm Filtresi</label>
+              <select id="gecmisDugumFiltre" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
+                <option value="TUMU">Tümü</option>
+                <option value="Master">Master</option>
+                <option value="Mutfak">Mutfak</option>
+                <option value="Salon">Salon</option>
+              </select>
+            </div>
+            <div>
+              <label for="gecmisLimitSecim" class="block text-[11px] font-medium text-slate-400 mb-1">Kayıt Sayısı</label>
+              <select id="gecmisLimitSecim" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
+                <option value="25">Son 25</option>
+                <option value="50" selected>Son 50</option>
+                <option value="100">Son 100</option>
+              </select>
+            </div>
+            <button id="gecmisYenileBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              Yenile
+            </button>
+            <button id="gecmisAyarBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+              <i data-lucide="settings" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              Firebase Ayarı
+            </button>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950/80 text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th scope="col" class="px-3 py-2.5 font-semibold whitespace-nowrap">Tarih / Saat</th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold whitespace-nowrap">Oturum</th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold whitespace-nowrap">Düğüm</th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold whitespace-nowrap">Konu</th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold whitespace-nowrap">Olay Tipi</th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold whitespace-nowrap">Doğrulama</th>
+                  <th scope="col" class="px-3 py-2.5 font-semibold">Ham Yük (Payload)</th>
+                </tr>
+              </thead>
+              <tbody id="gecmisTabloGovdesi" class="divide-y divide-slate-800/70 text-slate-200">
+                <tr>
+                  <td colspan="7" class="px-3 py-6 text-center text-slate-400">Geçmiş kayıtları görüntülemek için Firebase Ayarı bölümünden salt okunur Realtime Database adresini girin.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- SEKME 3: DONANIM DENEY SIMULATORU (3 UNITE) -->
     <div id="sekmeLabPanel" role="tabpanel" aria-labelledby="sekmeLabBtn" hidden="until-found">
       <div class="space-y-5">
 
@@ -706,6 +804,11 @@
           <p id="ntfyKanalIpucu" class="text-[11px] text-slate-400 mb-1">Yalnızca kanal adını girin (https://ntfy.sh/ ön eki otomatik temizlenir). Kartlar çevrimdışıyken tarayıcıdan test bildirimi gönderir.</p>
           <input id="ntfyKanalGiris" type="text" autocomplete="off" aria-describedby="ntfyKanalIpucu" placeholder="acildurum_ornek_kanal" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
         </div>
+        <div>
+          <label for="firebaseDbUrlGiris" class="block text-xs font-medium text-slate-300 mb-1">Firebase Realtime DB URL (Opsiyonel — Salt Okunur)</label>
+          <p id="firebaseDbUrlIpucu" class="text-[11px] text-slate-400 mb-1">Yalnızca Geçmiş Olaylar sekmesinin okuma yapacağı veritabanı adresi (yazma anahtarı tarayıcıya girilmez).</p>
+          <input id="firebaseDbUrlGiris" type="url" autocomplete="off" aria-describedby="firebaseDbUrlIpucu" placeholder="https://proje-default-rtdb.europe-west1.firebasedatabase.app" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-sky-500" />
+        </div>
       </div>
       <div class="flex items-center justify-end gap-2 pt-2">
         <button id="simulasyonaDonBtn" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 transition">Simülasyon Modu</button>
@@ -839,6 +942,8 @@
       depremSenaryoZamanlayici: null,
       depremSenaryoAktif: false,
       sesAcik: false,
+      buzzerAktif: true,
+      sonBuzzerKomutMs: 0,
       audioCtx: null,
       buzzerNabiz: false,
       enlem: YEDEK_KONUM_ENLEM,
@@ -900,7 +1005,52 @@
       );
       if (!durum.alarmAktif) {
         durum.alarmSusturuldu = false;
+        durum.sonOlay = durum.panikAktif ? 'NORMAL' : 'PANIK_PASIF';
       }
+    }
+
+    function olaydanBirimAdiAl(hamOlay, varsayilanBirim) {
+      const ust = String(hamOlay || '').trim().toUpperCase();
+      if (ust.startsWith('MUTFAK_') || ust.startsWith('YANGIN') || ust.startsWith('GAZ_') || ust === 'YUKSEK_SICAKLIK') {
+        return 'Mutfak';
+      }
+      if (ust.startsWith('SALON_') || ust.startsWith('DEPREM_') || ust.startsWith('SU_')) {
+        return 'Salon';
+      }
+      if (ust.startsWith('MASTER_')) {
+        return 'Master';
+      }
+      const varsayilan = String(varsayilanBirim || '').trim();
+      return varsayilan || 'Master';
+    }
+
+    function aktifAlarmOlayMetniAl() {
+      const mevcutOlay = String(durum.sonOlay || '').trim();
+      const ust = mevcutOlay.toUpperCase();
+      if (mevcutOlay && ust !== 'NORMAL' && ust !== 'PANIK_PASIF') {
+        return mevcutOlay;
+      }
+      if (durum.birimAlarmlari.mutfak) {
+        if (durum.alevAlgilandi) return 'Mutfak — Yangın';
+        if (durum.gazAlgilandi) return 'Mutfak — Gaz Kaçağı';
+        if (durum.sicaklikAlarm) {
+          return 'Mutfak — Yüksek Sıcaklık (' + guvenliSayiAl(durum.sicaklikC, 0).toFixed(1) + ' °C)';
+        }
+        return 'Mutfak — Aktif Alarm';
+      }
+      if (durum.birimAlarmlari.salon) {
+        if (durum.titresimAlgilandi) {
+          return 'Salon — Deprem (' + siddetEtiketiAl(durum.depremSeviyesi) + ')';
+        }
+        if (durum.suBaskini) {
+          return 'Salon — Su Baskını (' + guvenliSayiAl(durum.suSeviyesi, 0) + '/1023)';
+        }
+        return 'Salon — Aktif Alarm';
+      }
+      if (durum.birimAlarmlari.master) {
+        return 'Master — Aktif Alarm';
+      }
+      return 'Aktif Acil Durum';
     }
 
     // --- YARDIMCI FONKSIYONLAR ---
@@ -934,7 +1084,7 @@
 
     // --- WEB AUDIO API BUZZER SESI ---
     function buzzerBipCal(frekansHz, sureMs) {
-      if (!durum.sesAcik || typeof window === 'undefined') return;
+      if (!durum.sesAcik || !durum.buzzerAktif || typeof window === 'undefined') return;
       try {
         const AudioCtor = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtor) return;
@@ -954,6 +1104,34 @@
         osc.start();
         osc.stop(durum.audioCtx.currentTime + guvenliSayiAl(sureMs, 150) / 1000);
       } catch (e) {}
+    }
+
+    function tarayiciSesiKes() {
+      durum.buzzerNabiz = false;
+      try {
+        if (durum.audioCtx && durum.audioCtx.state === 'running') {
+          durum.audioCtx.suspend().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function sesDugmesiGuncelle() {
+      const sesBtn = document.getElementById('sesToggleBtn');
+      const sesMetin = document.getElementById('sesDurumMetni');
+      const ikonAcik = document.getElementById('sesIkonAcik');
+      const ikonKapali = document.getElementById('sesIkonKapali');
+      const aktif = Boolean(durum.sesAcik && durum.buzzerAktif);
+      if (sesBtn) {
+        sesBtn.setAttribute('aria-pressed', aktif ? 'true' : 'false');
+        sesBtn.className = aktif
+          ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-200 transition'
+          : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-400 transition';
+      }
+      if (sesMetin) {
+        sesMetin.textContent = aktif ? 'Buzzer Sesi: Açık' : 'Buzzer Sesi: Kapalı';
+      }
+      if (ikonAcik) ikonAcik.classList.toggle('hidden', !aktif);
+      if (ikonKapali) ikonKapali.classList.toggle('hidden', aktif);
     }
 
     // --- MQTT PAKET MONITORU ---
@@ -1236,6 +1414,8 @@
         NORMAL: 'Normale Dönüş',
         PANIK_PASIF: 'Komut: Panik Pasif',
         PANIK_AKTIF: 'Komut: Panik Aktif',
+        BUZZER_PASIF: 'Komut: Buzzer Pasif',
+        BUZZER_AKTIF: 'Komut: Buzzer Aktif',
         KONUM_SIFIRLA: 'Komut: Konumu Sıfırla',
         KALIBRASYON_SIFIRLA: 'Komut: MPU Kalibrasyonu',
         DURUM_SORGULA: 'Komut: Durum Sorgula',
@@ -1294,7 +1474,7 @@
       if (ust === 'VANA_KAPAT' || ust === 'VANA_AC' || ust === 'GAZ_TESTI' || ust === 'YANGIN_TESTI' || ust === 'DURUM_SORGULA') {
         return 'Mutfak';
       }
-      if (ust === 'KONUM_SIFIRLA') {
+      if (ust === 'KONUM_SIFIRLA' || ust === 'BUZZER_PASIF' || ust === 'BUZZER_AKTIF') {
         return 'Master';
       }
       if (ust === 'KALIBRASYON_SIFIRLA' ||
@@ -1326,6 +1506,8 @@
         NORMALE_DON: 'Sistem Normale Döndü • Gaz Vanası Açıldı (0°)',
         PANIK_PASIF: 'Panik Butonu Pasif Yapıldı',
         PANIK_AKTIF: 'Panik Butonu Aktif Yapıldı',
+        BUZZER_PASIF: 'Buzzer Kapatıldı',
+        BUZZER_AKTIF: 'Buzzer Açıldı',
         KONUM_SIFIRLA: 'Yedek Konuma Dönüldü',
         KALIBRASYON_SIFIRLA: 'MPU-6050 Yeniden Kalibre Ediliyor',
         DURUM_SORGULA: 'Anlık Durum ve Telemetri İstendi',
@@ -1396,6 +1578,7 @@
     function sekmeSec(seciliBtn, odakla) {
       const sekmeler = [
         { btn: document.getElementById('sekmeKontrolBtn'), panel: document.getElementById('sekmeKontrolPanel') },
+        { btn: document.getElementById('sekmeGecmisBtn'), panel: document.getElementById('sekmeGecmisPanel') },
         { btn: document.getElementById('sekmeLabBtn'), panel: document.getElementById('sekmeLabPanel') }
       ];
       sekmeler.forEach((s) => {
@@ -1425,6 +1608,325 @@
             sismografGrafik.resize();
           }
         }, 40);
+      } else if (seciliBtn && seciliBtn.id === 'sekmeGecmisBtn') {
+        if (firebaseUrlTemizle(guvenliDepoOku('iot_firebase_db_url', ''))) {
+          gecmisOlaylariYukle();
+        }
+      }
+    }
+
+    // --- FIREBASE REALTIME DB GECMIS OLAYLAR (SALT OKUNUR) ---
+    let gecmisKayitOnbellek = [];
+
+    function firebaseUrlTemizle(hamUrl) {
+      const temiz = String(hamUrl ?? '').trim().replace(/\/+$/, '');
+      if (!temiz) return '';
+      const gecerliMi = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/i.test(temiz);
+      return gecerliMi ? temiz : '';
+    }
+
+    function firebaseDbUrlKaydet(hamUrl) {
+      const metin = String(hamUrl ?? '').trim();
+      if (!metin) {
+        guvenliDepoSil('iot_firebase_db_url');
+        gecmisDurumGuncelle('Firebase URL Tanımlı Değil', 'bos');
+        return true;
+      }
+      const temiz = firebaseUrlTemizle(metin);
+      if (!temiz) {
+        return false;
+      }
+      guvenliDepoYaz('iot_firebase_db_url', temiz);
+      const girisEl = document.getElementById('firebaseDbUrlGiris');
+      if (girisEl) girisEl.value = temiz;
+      return true;
+    }
+
+    function gecmisDurumGuncelle(metin, tur) {
+      const rozet = document.getElementById('gecmisDurumRozet');
+      if (!rozet) return;
+      rozet.textContent = metin;
+      if (tur === 'bagli') {
+        rozet.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+      } else if (tur === 'hata') {
+        rozet.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30';
+      } else if (tur === 'yukleniyor') {
+        rozet.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30';
+      } else {
+        rozet.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700';
+      }
+    }
+
+    function gecmisTabloBosSatirYaz(govde, mesaj) {
+      govde.textContent = '';
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 7;
+      td.className = 'px-3 py-6 text-center text-slate-400';
+      td.textContent = mesaj;
+      tr.appendChild(td);
+      govde.appendChild(tr);
+    }
+
+    function sonucEtiketiAl(sonuc) {
+      const kod = String(sonuc || 'BEKLEMEDE').toUpperCase();
+      if (kod === 'GERCEK_ALARM') return { metin: 'Gerçek', sinif: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', kod };
+      if (kod === 'HATALI_ALARM') return { metin: 'Hatalı', sinif: 'bg-rose-500/15 text-rose-300 border-rose-500/30', kod };
+      if (kod === 'TEST') return { metin: 'Test', sinif: 'bg-sky-500/15 text-sky-300 border-sky-500/30', kod };
+      return { metin: 'Beklemede', sinif: 'bg-slate-800 text-slate-300 border-slate-700', kod: 'BEKLEMEDE' };
+    }
+
+    function gecmisAySecenekleriniGuncelle() {
+      const ayEl = document.getElementById('gecmisAyFiltre');
+      if (!ayEl) return;
+      const onceki = ayEl.value || 'TUMU';
+      const aylar = new Set();
+      gecmisKayitOnbellek.forEach((k) => {
+        const ay = String(k.ay_anahtari || '').trim();
+        if (/^\d{4}-\d{2}$/.test(ay)) aylar.add(ay);
+      });
+      const sirali = Array.from(aylar).sort().reverse();
+      ayEl.textContent = '';
+      const tumOpt = document.createElement('option');
+      tumOpt.value = 'TUMU';
+      tumOpt.textContent = 'Tümü';
+      ayEl.appendChild(tumOpt);
+      sirali.forEach((ay) => {
+        const opt = document.createElement('option');
+        opt.value = ay;
+        opt.textContent = ay;
+        ayEl.appendChild(opt);
+      });
+      ayEl.value = (onceki === 'TUMU' || aylar.has(onceki)) ? onceki : 'TUMU';
+    }
+
+    function gecmisOzetGuncelle(kayitlar) {
+      const toplamEl = document.getElementById('ozetToplamSayi');
+      const gercekEl = document.getElementById('ozetGercekSayi');
+      const hataliEl = document.getElementById('ozetHataliSayi');
+      const oranEl = document.getElementById('ozetOranMetin');
+      const dagilimEl = document.getElementById('ozetDagilimMetin');
+
+      let toplam = 0;
+      let gercek = 0;
+      let hatali = 0;
+      let testSayisi = 0;
+      let bekleyen = 0;
+      const dugumSayac = Object.create(null);
+      const turSayac = Object.create(null);
+
+      kayitlar.forEach((k) => {
+        toplam += 1;
+        const sonuc = String(k.sonuc || 'BEKLEMEDE').toUpperCase();
+        if (sonuc === 'GERCEK_ALARM') gercek += 1;
+        else if (sonuc === 'HATALI_ALARM') hatali += 1;
+        else if (sonuc === 'TEST') testSayisi += 1;
+        else bekleyen += 1;
+
+        const d = String(k.dugum || 'Bilinmiyor');
+        dugumSayac[d] = (dugumSayac[d] || 0) + 1;
+        const t = String(k.olay_tipi || 'Bilinmiyor');
+        turSayac[t] = (turSayac[t] || 0) + 1;
+      });
+
+      // Hatalı alarm oranı sıfıra bölünme korumasıyla hesaplanır (yalnızca sonuçlanan gerçek + hatalı).
+      const degerlendirilen = gercek + hatali;
+      const oran = degerlendirilen > 0 ? Math.round((hatali / degerlendirilen) * 100) : 0;
+
+      if (toplamEl) toplamEl.textContent = String(toplam);
+      if (gercekEl) gercekEl.textContent = String(gercek);
+      if (hataliEl) hataliEl.textContent = String(hatali);
+      if (oranEl) oranEl.textContent = '%' + oran;
+
+      if (dagilimEl) {
+        if (toplam === 0) {
+          dagilimEl.textContent = 'Dağılım: Seçili filtrede kayıt bulunmuyor.';
+        } else {
+          const dugumMetin = Object.keys(dugumSayac).map((d) => d + ': ' + dugumSayac[d]).join(' • ');
+          let enSikTur = '-';
+          let enSikAdet = 0;
+          Object.keys(turSayac).forEach((t) => {
+            if (turSayac[t] > enSikAdet) {
+              enSikAdet = turSayac[t];
+              enSikTur = t;
+            }
+          });
+          dagilimEl.textContent = 'Dağılım — ' + dugumMetin + ' | En sık: ' + enSikTur + ' (' + enSikAdet + ') | Beklemede: ' + bekleyen + ' • Test: ' + testSayisi;
+        }
+      }
+    }
+
+    function appsScriptSunucuVarMi() {
+      return typeof google !== 'undefined' && google && google.script && google.script.run && typeof google.script.run.withSuccessHandler === 'function';
+    }
+
+    function kayitSonucuDegistir(kayitObjesi, yeniSonuc, secimEl) {
+      if (!kayitObjesi || !kayitObjesi._id || !appsScriptSunucuVarMi()) return;
+      const eskiSonuc = kayitObjesi.sonuc || 'BEKLEMEDE';
+      if (yeniSonuc === eskiSonuc) return;
+      if (secimEl) secimEl.disabled = true;
+
+      google.script.run
+        .withSuccessHandler((yanit) => {
+          if (secimEl) secimEl.disabled = false;
+          if (!yanit || !yanit.ok) {
+            if (secimEl) secimEl.value = eskiSonuc;
+            bildirimGoster((yanit && yanit.hata) ? yanit.hata : 'Doğrulama etiketi güncellenemedi.', 'hata');
+            return;
+          }
+          kayitObjesi.sonuc = yanit.sonuc;
+          bildirimGoster('Olay doğrulama durumu güncellendi.', 'basari');
+          gecmisTabloCiz();
+        })
+        .withFailureHandler(() => {
+          if (secimEl) {
+            secimEl.disabled = false;
+            secimEl.value = eskiSonuc;
+          }
+          bildirimGoster('Apps Script güncelleme hatası.', 'hata');
+        })
+        .kayitSonucunuGuncelle(kayitObjesi._id, yeniSonuc);
+    }
+
+    function gecmisTabloCiz() {
+      const govde = document.getElementById('gecmisTabloGovdesi');
+      if (!govde) return;
+      const filtreEl = document.getElementById('gecmisDugumFiltre');
+      const seciliDugum = filtreEl ? filtreEl.value : 'TUMU';
+      const ayEl = document.getElementById('gecmisAyFiltre');
+      const seciliAy = ayEl ? ayEl.value : 'TUMU';
+
+      const suzulmus = gecmisKayitOnbellek.filter((k) => {
+        const dugumUygun = (seciliDugum === 'TUMU') || String(k.dugum || '').toLowerCase() === seciliDugum.toLowerCase();
+        const ayUygun = (seciliAy === 'TUMU') || String(k.ay_anahtari || '') === seciliAy;
+        return dugumUygun && ayUygun;
+      });
+
+      gecmisOzetGuncelle(suzulmus);
+
+      if (suzulmus.length === 0) {
+        gecmisTabloBosSatirYaz(govde, 'Seçili filtreye uygun geçmiş olay kaydı bulunamadı.');
+        return;
+      }
+
+      const sunucuEtkin = appsScriptSunucuVarMi();
+      govde.textContent = '';
+      suzulmus.forEach((k) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/40 transition-colors';
+
+        const tarihSayi = Number(k.zaman_damgasi);
+        const tarihMetni = (Number.isFinite(tarihSayi) && tarihSayi > 0)
+          ? new Date(tarihSayi).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })
+          : '-';
+
+        const ilkHucreler = [
+          { metin: tarihMetni, sinif: 'px-3 py-2 font-mono text-[11px] text-slate-300 whitespace-nowrap' },
+          { metin: String(k.oturum_id || '-'), sinif: 'px-3 py-2 font-mono text-[11px] text-slate-400 whitespace-nowrap' },
+          { metin: String(k.dugum || '-'), sinif: 'px-3 py-2 font-medium text-sky-300 whitespace-nowrap' },
+          { metin: String(k.konu || '-'), sinif: 'px-3 py-2 font-mono text-[11px] text-slate-300 whitespace-nowrap' },
+          { metin: String(k.olay_tipi || '-'), sinif: 'px-3 py-2 font-semibold text-amber-300 whitespace-nowrap' }
+        ];
+
+        ilkHucreler.forEach((h) => {
+          const td = document.createElement('td');
+          td.className = h.sinif;
+          td.textContent = h.metin;
+          tr.appendChild(td);
+        });
+
+        // Dogrulama sutunu: Apps Script ortaminda tek tikla guncelleme, yerel HTML'de salt okunur rozet.
+        const dogrulamaTd = document.createElement('td');
+        dogrulamaTd.className = 'px-3 py-2 whitespace-nowrap';
+        const etiket = sonucEtiketiAl(k.sonuc);
+        if (sunucuEtkin && k._id) {
+          const secim = document.createElement('select');
+          secim.className = 'px-2 py-1 rounded-md border text-[11px] font-semibold bg-slate-950 focus:outline-none focus:border-sky-500 ' + etiket.sinif;
+          secim.setAttribute('aria-label', 'Olay doğrulama sonucu');
+          [
+            { v: 'BEKLEMEDE', ad: 'Beklemede' },
+            { v: 'GERCEK_ALARM', ad: 'Gerçek' },
+            { v: 'HATALI_ALARM', ad: 'Hatalı' },
+            { v: 'TEST', ad: 'Test' }
+          ].forEach((sec) => {
+            const opt = document.createElement('option');
+            opt.value = sec.v;
+            opt.textContent = sec.ad;
+            secim.appendChild(opt);
+          });
+          secim.value = etiket.kod;
+          secim.addEventListener('change', () => kayitSonucuDegistir(k, secim.value, secim));
+          dogrulamaTd.appendChild(secim);
+        } else {
+          const rozet = document.createElement('span');
+          rozet.className = 'inline-flex items-center px-2 py-0.5 rounded-full border text-[11px] font-semibold ' + etiket.sinif;
+          rozet.textContent = etiket.metin;
+          dogrulamaTd.appendChild(rozet);
+        }
+        tr.appendChild(dogrulamaTd);
+
+        const yukTd = document.createElement('td');
+        yukTd.className = 'px-3 py-2 font-mono text-[11px] text-slate-300 break-all max-w-md';
+        yukTd.textContent = String(k.payload || '-');
+        tr.appendChild(yukTd);
+
+        govde.appendChild(tr);
+      });
+    }
+
+    async function gecmisOlaylariYukle() {
+      const govde = document.getElementById('gecmisTabloGovdesi');
+      if (!govde) return;
+
+      const dbUrl = firebaseUrlTemizle(guvenliDepoOku('iot_firebase_db_url', ''));
+      if (!dbUrl) {
+        gecmisKayitOnbellek = [];
+        gecmisAySecenekleriniGuncelle();
+        gecmisOzetGuncelle([]);
+        gecmisDurumGuncelle('Firebase URL Tanımlı Değil', 'bos');
+        gecmisTabloBosSatirYaz(govde, 'Geçmiş kayıtları görüntülemek için Firebase Ayarı bölümünden salt okunur Realtime Database adresini girin.');
+        return;
+      }
+
+      const limitEl = document.getElementById('gecmisLimitSecim');
+      const hamLimit = Number(limitEl ? limitEl.value : 50);
+      const limit = [25, 50, 100].includes(hamLimit) ? hamLimit : 50;
+      const istekUrl = dbUrl + '/olay_gunlugu.json?orderBy=%22zaman_damgasi%22&limitToLast=' + limit;
+
+      gecmisDurumGuncelle('Yükleniyor...', 'yukleniyor');
+
+      try {
+        const yanit = await fetch(istekUrl, { method: 'GET' });
+        if (!yanit.ok) {
+          throw new Error('HTTP ' + yanit.status);
+        }
+        const veri = await yanit.json();
+        const liste = [];
+        if (veri && typeof veri === 'object') {
+          Object.keys(veri).forEach((anahtar) => {
+            const oge = veri[anahtar];
+            if (oge && typeof oge === 'object') {
+              const oturumMetin = String(oge.oturum_id || '');
+              const ayAnahtari = oge.ay_anahtari || (/^\d{4}-\d{2}/.test(oturumMetin) ? oturumMetin.slice(0, 7) : '');
+              liste.push(Object.assign({}, oge, {
+                _id: anahtar,
+                ay_anahtari: ayAnahtari,
+                sonuc: oge.sonuc || 'BEKLEMEDE'
+              }));
+            }
+          });
+        }
+        liste.sort((a, b) => Number(b.zaman_damgasi || 0) - Number(a.zaman_damgasi || 0));
+        gecmisKayitOnbellek = liste;
+        gecmisAySecenekleriniGuncelle();
+        gecmisDurumGuncelle('Salt Okunur Bağlı (' + liste.length + ' kayıt)', 'bagli');
+        gecmisTabloCiz();
+      } catch (hata) {
+        gecmisKayitOnbellek = [];
+        gecmisAySecenekleriniGuncelle();
+        gecmisOzetGuncelle([]);
+        gecmisDurumGuncelle('Okuma Hatası', 'hata');
+        gecmisTabloBosSatirYaz(govde, 'Firebase kayıtları alınamadı. URL adresini ve /olay_gunlugu okuma kurallarını kontrol edin.');
       }
     }
 
@@ -1495,15 +1997,22 @@
           masterLed.className = 'w-5 h-5 rounded-full bg-slate-800 border border-slate-700 shrink-0';
           buzzerIkon.className = 'w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-500';
         } else if (durum.alarmAktif) {
-          buzzerMetin.textContent = durum.alarmSusturuldu ? 'Susturuldu' : 'ÇALIYOR!';
-          buzzerIkon.className = durum.alarmSusturuldu
-            ? 'w-9 h-9 rounded-full bg-amber-500/20 border border-amber-500/50 flex items-center justify-center text-amber-400'
-            : 'w-9 h-9 rounded-full bg-rose-500/25 border border-rose-500 flex items-center justify-center text-rose-400 nabiz-kirmizi';
+          if (!durum.buzzerAktif) {
+            buzzerMetin.textContent = 'Kapalı (Sessiz)';
+            buzzerIkon.className = 'w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-500';
+          } else {
+            buzzerMetin.textContent = durum.alarmSusturuldu ? 'Susturuldu' : 'ÇALIYOR!';
+            buzzerIkon.className = durum.alarmSusturuldu
+              ? 'w-9 h-9 rounded-full bg-amber-500/20 border border-amber-500/50 flex items-center justify-center text-amber-400'
+              : 'w-9 h-9 rounded-full bg-rose-500/25 border border-rose-500 flex items-center justify-center text-rose-400 nabiz-kirmizi';
+          }
           masterLedMetin.textContent = 'ALARM';
           masterLed.className = 'w-5 h-5 rounded-full bg-rose-500 border border-rose-300 led-parlama-kirmizi shrink-0';
         } else {
-          buzzerMetin.textContent = 'Hazır';
-          buzzerIkon.className = 'w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400';
+          buzzerMetin.textContent = durum.buzzerAktif ? 'Hazır' : 'Kapalı (Sessiz)';
+          buzzerIkon.className = durum.buzzerAktif
+            ? 'w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-400'
+            : 'w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-500';
           masterLedMetin.textContent = 'Güvenli';
           masterLed.className = 'w-5 h-5 rounded-full bg-emerald-500/80 border border-emerald-300 led-parlama-yesil shrink-0';
         }
@@ -1697,9 +2206,10 @@
       const panikMetin = durum.panikAktif ? 'Panik Aktif' : 'Panik Pasif';
       document.getElementById('gpsOzetMetin').textContent = koordinatStr;
       document.getElementById('haritaKoordinatEtiket').textContent = koordinatStr + ' • ' + konumEtiket;
-      document.getElementById('masterAltMetin').textContent = (durum.alarmAktif
-        ? (durum.alarmSusturuldu ? konumEtiket + ' • Buzzer Susturuldu' : konumEtiket + ' • Buzzer Çalıyor')
-        : konumEtiket + ' • Buzzer Hazır') + ' • ' + panikMetin;
+      const buzzerOzetMetni = !durum.buzzerAktif
+        ? 'Buzzer Kapalı'
+        : (durum.alarmAktif ? (durum.alarmSusturuldu ? 'Buzzer Susturuldu' : 'Buzzer Çalıyor') : 'Buzzer Hazır');
+      document.getElementById('masterAltMetin').textContent = konumEtiket + ' • ' + buzzerOzetMetni + ' • ' + panikMetin;
 
       const ozetMasterLed = document.getElementById('ozetMasterLed');
       const ozetMasterBuzzer = document.getElementById('ozetMasterBuzzer');
@@ -1710,12 +2220,17 @@
           ozetMasterBuzzer.className = 'font-mono text-rose-400';
         } else if (durum.alarmAktif) {
           ozetMasterLed.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 led-parlama-kirmizi';
-          ozetMasterBuzzer.textContent = durum.alarmSusturuldu ? 'Buzzer (D7): Susturuldu' : 'Buzzer (D7): ÇALIYOR';
-          ozetMasterBuzzer.className = durum.alarmSusturuldu ? 'font-mono text-amber-400' : 'font-mono text-rose-400 font-semibold';
+          if (!durum.buzzerAktif) {
+            ozetMasterBuzzer.textContent = 'Buzzer (D7): Kapalı';
+            ozetMasterBuzzer.className = 'font-mono text-slate-400';
+          } else {
+            ozetMasterBuzzer.textContent = durum.alarmSusturuldu ? 'Buzzer (D7): Susturuldu' : 'Buzzer (D7): ÇALIYOR';
+            ozetMasterBuzzer.className = durum.alarmSusturuldu ? 'font-mono text-amber-400' : 'font-mono text-rose-400 font-semibold';
+          }
         } else {
           ozetMasterLed.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500/80 led-parlama-yesil';
-          ozetMasterBuzzer.textContent = 'Buzzer (D7): Hazır';
-          ozetMasterBuzzer.className = 'font-mono text-slate-300';
+          ozetMasterBuzzer.textContent = durum.buzzerAktif ? 'Buzzer (D7): Hazır' : 'Buzzer (D7): Kapalı';
+          ozetMasterBuzzer.className = durum.buzzerAktif ? 'font-mono text-slate-300' : 'font-mono text-slate-400';
         }
       }
 
@@ -1743,7 +2258,7 @@
       const band = document.getElementById('alarmBandi');
       if (durum.alarmAktif) {
         band.classList.remove('hidden');
-        document.getElementById('alarmDetayMetni').textContent = durum.sonOlay + (durum.alarmSusturuldu ? ' (Ses Susturuldu)' : '');
+        document.getElementById('alarmDetayMetni').textContent = aktifAlarmOlayMetniAl() + (durum.alarmSusturuldu ? ' (Ses Susturuldu)' : '');
       } else {
         band.classList.add('hidden');
       }
@@ -2040,9 +2555,11 @@
         const anlik = Math.min(0.8, Math.max(0, bazIvme + gurultu));
         sismografaVeriEkle(anlik);
 
-        if (durum.cihazlar.master && durum.alarmAktif && !durum.alarmSusturuldu) {
+        if (durum.cihazlar.master && durum.alarmAktif && !durum.alarmSusturuldu && durum.buzzerAktif && durum.sesAcik) {
           durum.buzzerNabiz = !durum.buzzerNabiz;
           if (durum.buzzerNabiz) buzzerBipCal(2400, 140);
+        } else {
+          durum.buzzerNabiz = false;
         }
       }, 450);
     }
@@ -2117,6 +2634,21 @@
           arayuzGuncelle();
         } else if (komutAdi === 'PANIK_AKTIF') {
           durum.panikAktif = true;
+          arayuzGuncelle();
+        } else if (komutAdi === 'BUZZER_PASIF') {
+          durum.sonBuzzerKomutMs = Date.now();
+          durum.mqttIstemci.publish('acildurum/ayar/buzzer', komutJson, { qos: 1, retain: true });
+          mqttLogEkle('acildurum/ayar/buzzer', komutJson + ' (retained)', 'komut');
+          durum.buzzerAktif = false;
+          tarayiciSesiKes();
+          sesDugmesiGuncelle();
+          arayuzGuncelle();
+        } else if (komutAdi === 'BUZZER_AKTIF') {
+          durum.sonBuzzerKomutMs = Date.now();
+          durum.mqttIstemci.publish('acildurum/ayar/buzzer', komutJson, { qos: 1, retain: true });
+          mqttLogEkle('acildurum/ayar/buzzer', komutJson + ' (retained)', 'komut');
+          durum.buzzerAktif = true;
+          sesDugmesiGuncelle();
           arayuzGuncelle();
         } else if (komutAdi === 'ALARM_SIFIRLA' || komutAdi === 'NORMALE_DON') {
           clearInterval(durum.depremSenaryoZamanlayici);
@@ -2205,6 +2737,17 @@
         }
         kayitEkle('Web Panel', 'PANIK_AKTIF', komutDurumOzetiAl(komutAdi, durum), 'KOMUT', 'Panik Butonu Aktif Yapıldı');
         bildirimGoster('Panik butonu tekrar aktif hale getirildi.', 'basari');
+      } else if (komutAdi === 'BUZZER_PASIF') {
+        durum.buzzerAktif = false;
+        tarayiciSesiKes();
+        sesDugmesiGuncelle();
+        kayitEkle('Master', 'BUZZER_PASIF', masterDurumOzetiOlustur(durum), 'KOMUT', 'Buzzer Kapatıldı');
+        bildirimGoster('Buzzer kapatıldı.', 'bilgi');
+      } else if (komutAdi === 'BUZZER_AKTIF') {
+        durum.buzzerAktif = true;
+        sesDugmesiGuncelle();
+        kayitEkle('Master', 'BUZZER_AKTIF', masterDurumOzetiOlustur(durum), 'KOMUT', 'Buzzer Açıldı');
+        bildirimGoster('Buzzer tekrar açıldı.', 'basari');
       } else if (komutAdi === 'KONUM_SIFIRLA') {
         durum.uyduSayisi = 0;
         konumGuncelleVeOdakla(YEDEK_KONUM_ENLEM, YEDEK_KONUM_BOYLAM, 'TANIMLI_KONUM', false, 'MASTER_TANIMLI_KONUM', true);
@@ -2575,8 +3118,28 @@
           if (typeof veri.panikAktif === 'boolean') {
             durum.panikAktif = veri.panikAktif;
           }
-          if (veri.sonOlay && durum.birimAlarmlari.master) {
-            durum.sonOlay = 'Master — ' + olayEtiketiAl(veri.sonOlay);
+          if (typeof veri.buzzerAktif === 'boolean' && (Date.now() - durum.sonBuzzerKomutMs >= 3000)) {
+            durum.buzzerAktif = veri.buzzerAktif;
+            if (durum.canliModMu) {
+              durum.sesAcik = veri.buzzerAktif;
+              sesDugmesiGuncelle();
+            }
+          }
+          if (durum.birimAlarmlari.master) {
+            const hamOlay = String(veri.sonOlay || '').trim();
+            const hamOlayUst = hamOlay.toUpperCase();
+            if (hamOlay && hamOlayUst !== 'NORMAL' && hamOlayUst !== 'PANIK_PASIF') {
+              const kaynakBirim = olaydanBirimAdiAl(hamOlay, veri.sonOlayCihaz || 'Master');
+              // Mutfak/Salon alarmi zaten acikken eski Master telemetrisi mevcut kaynak metnini ezmesin
+              const digerBirimAktif = (durum.birimAlarmlari.mutfak || durum.birimAlarmlari.salon);
+              const mevcutUst = String(durum.sonOlay || '').trim().toUpperCase();
+              const mevcutBos = (!mevcutUst || mevcutUst === 'NORMAL' || mevcutUst === 'PANIK_PASIF');
+              if (mevcutBos || !digerBirimAktif || kaynakBirim !== 'Master') {
+                durum.sonOlay = kaynakBirim + ' — ' + olayEtiketiAl(hamOlay);
+              }
+            } else if (!durum.birimAlarmlari.mutfak && !durum.birimAlarmlari.salon) {
+              durum.sonOlay = aktifAlarmOlayMetniAl();
+            }
           }
           genelAlarmDurumuGuncelle();
           const yeniMasterImza = [
@@ -2586,6 +3149,7 @@
             durum.boylam.toFixed(5),
             durum.birimAlarmlari.master ? (durum.alarmSusturuldu ? 'S' : '1') : '0',
             durum.panikAktif ? '1' : '0',
+            durum.buzzerAktif ? '1' : '0',
             String(veri.sonOlay || '')
           ].join('|');
           if (yeniMasterImza !== durum.masterSonTelemetriImza) {
@@ -2616,6 +3180,9 @@
             durum.panikAktif = veri.panikAktif;
           }
           genelAlarmDurumuGuncelle();
+          if (durum.alarmAktif) {
+            durum.sonOlay = aktifAlarmOlayMetniAl();
+          }
           grafigeVeriEkle(durum.sicaklikC, durum.suSeviyesi);
 
           const yeniMutfakImza = [
@@ -2678,6 +3245,9 @@
           }
           durum.birimAlarmlari.salon = Boolean(durum.salonLokalUyari || durum.suBaskini || durum.titresimAlgilandi);
           genelAlarmDurumuGuncelle();
+          if (durum.alarmAktif) {
+            durum.sonOlay = aktifAlarmOlayMetniAl();
+          }
           grafigeVeriEkle(durum.sicaklikC, durum.suSeviyesi);
 
           const yeniSalonImza = [
@@ -2942,6 +3512,7 @@
       // Sekme tiklama, klavye ok tuslari ve beforematch (Ctrl+F) senkronu
       const sekmeButonlari = [
         document.getElementById('sekmeKontrolBtn'),
+        document.getElementById('sekmeGecmisBtn'),
         document.getElementById('sekmeLabBtn')
       ].filter(Boolean);
 
@@ -2966,6 +3537,12 @@
           sekmeSec(document.getElementById('sekmeLabBtn'), false);
         });
       }
+      const gecmisPanel = document.getElementById('sekmeGecmisPanel');
+      if (gecmisPanel) {
+        gecmisPanel.addEventListener('beforematch', () => {
+          sekmeSec(document.getElementById('sekmeGecmisBtn'), false);
+        });
+      }
       const kontrolPanel = document.getElementById('sekmeKontrolPanel');
       if (kontrolPanel) {
         kontrolPanel.addEventListener('beforematch', () => {
@@ -2973,13 +3550,24 @@
         });
       }
 
-      // Buzzer sesi toggle
+      // Buzzer sesi toggle (tarayici sesi + fiziksel Master buzzer senkronu)
+      sesDugmesiGuncelle();
       document.getElementById('sesToggleBtn').addEventListener('click', () => {
-        durum.sesAcik = !durum.sesAcik;
-        const sesBtn = document.getElementById('sesToggleBtn');
-        sesBtn.setAttribute('aria-pressed', durum.sesAcik ? 'true' : 'false');
-        document.getElementById('sesDurumMetni').textContent = durum.sesAcik ? 'Buzzer Sesi: Açık' : 'Buzzer Sesi: Kapalı';
-        if (durum.sesAcik) buzzerBipCal(1800, 90);
+        const yeniDurum = !(durum.sesAcik && durum.buzzerAktif);
+        durum.sonBuzzerKomutMs = Date.now();
+        durum.sesAcik = yeniDurum;
+        durum.buzzerAktif = yeniDurum;
+        sesDugmesiGuncelle();
+        if (!durum.sesAcik) {
+          tarayiciSesiKes();
+        } else {
+          buzzerBipCal(1800, 90);
+        }
+        if (durum.canliModMu && durum.mqttIstemci && durum.mqttIstemci.connected) {
+          komutGonder(durum.sesAcik ? 'BUZZER_AKTIF' : 'BUZZER_PASIF');
+        } else {
+          arayuzGuncelle();
+        }
       });
 
       const kayitliHost = guvenliDepoOku('iot_mqtt_host', '');
@@ -2992,6 +3580,12 @@
       durum.ntfyKanal = kayitliNtfyKanal;
       const ntfyGirisEl = document.getElementById('ntfyKanalGiris');
       if (ntfyGirisEl) ntfyGirisEl.value = kayitliNtfyKanal;
+      const kayitliFirebaseUrl = firebaseUrlTemizle(guvenliDepoOku('iot_firebase_db_url', ''));
+      const firebaseGirisEl = document.getElementById('firebaseDbUrlGiris');
+      if (firebaseGirisEl) firebaseGirisEl.value = kayitliFirebaseUrl;
+      if (kayitliFirebaseUrl) {
+        gecmisDurumGuncelle('Hazır (Yenile ile Yükle)', 'bos');
+      }
 
       // Uzaktan MQTT komutlari
       document.getElementById('vanaKapatBtn').addEventListener('click', () => komutGonder('VANA_KAPAT'));
@@ -3025,9 +3619,9 @@
       document.getElementById('gucMutfakBtn').addEventListener('click', () => lwtGucDegistir('mutfak'));
       document.getElementById('gucSalonBtn').addEventListener('click', () => lwtGucDegistir('salon'));
 
-      document.getElementById('masterPanikBtn').addEventListener('click', () => labPanikTetikle('Master', 'MASTER_PANIK_BUTONU', false));
+      document.getElementById('masterPanikBtn').addEventListener('click', () => labPanikTetikle('Master', 'MASTER_PANIK_BUTONU', true));
       document.getElementById('mutfakPanikBtn').addEventListener('click', () => labPanikTetikle('Mutfak', 'MUTFAK_PANIK_BUTONU', true));
-      document.getElementById('salonPanikBtn').addEventListener('click', () => labPanikTetikle('Salon', 'SALON_PANIK_BUTONU', false));
+      document.getElementById('salonPanikBtn').addEventListener('click', () => labPanikTetikle('Salon', 'SALON_PANIK_BUTONU', true));
 
       document.getElementById('sicaklikSurgu').addEventListener('input', (e) => {
         if (durum.canliModMu) return;
@@ -3131,9 +3725,37 @@
           }
         });
       }
+      if (firebaseGirisEl) {
+        firebaseGirisEl.addEventListener('change', () => {
+          if (!firebaseDbUrlKaydet(firebaseGirisEl.value)) {
+            bildirimGoster('Geçersiz Firebase URL (https://...firebasedatabase.app veya .firebaseio.com).', 'hata');
+          } else {
+            gecmisOlaylariYukle();
+          }
+        });
+      }
+      const gecmisAyFiltreEl = document.getElementById('gecmisAyFiltre');
+      if (gecmisAyFiltreEl) gecmisAyFiltreEl.addEventListener('change', gecmisTabloCiz);
+      const gecmisDugumFiltreEl = document.getElementById('gecmisDugumFiltre');
+      if (gecmisDugumFiltreEl) gecmisDugumFiltreEl.addEventListener('change', gecmisTabloCiz);
+      const gecmisLimitSecimEl = document.getElementById('gecmisLimitSecim');
+      if (gecmisLimitSecimEl) gecmisLimitSecimEl.addEventListener('change', gecmisOlaylariYukle);
+      const gecmisYenileBtnEl = document.getElementById('gecmisYenileBtn');
+      if (gecmisYenileBtnEl) gecmisYenileBtnEl.addEventListener('click', gecmisOlaylariYukle);
+      const gecmisAyarBtnEl = document.getElementById('gecmisAyarBtn');
+      if (gecmisAyarBtnEl) {
+        gecmisAyarBtnEl.addEventListener('click', () => {
+          modalAc(ayarModali);
+          if (firebaseGirisEl) setTimeout(() => firebaseGirisEl.focus(), 40);
+        });
+      }
       document.getElementById('simulasyonaDonBtn').addEventListener('click', () => {
         if (ntfyGirisEl && !ntfyKanalKaydet(ntfyGirisEl.value)) {
           bildirimGoster('Geçersiz ntfy kanal adı; yalnızca harf, rakam, ., _, - kullanın.', 'hata');
+          return;
+        }
+        if (firebaseGirisEl && !firebaseDbUrlKaydet(firebaseGirisEl.value)) {
+          bildirimGoster('Geçersiz Firebase URL (https://...firebasedatabase.app veya .firebaseio.com).', 'hata');
           return;
         }
         modalKapat(ayarModali);
@@ -3143,6 +3765,10 @@
       document.getElementById('mqttBaglanBtn').addEventListener('click', () => {
         if (ntfyGirisEl && !ntfyKanalKaydet(ntfyGirisEl.value)) {
           bildirimGoster('Geçersiz ntfy kanal adı; yalnızca harf, rakam, ., _, - kullanın.', 'hata');
+          return;
+        }
+        if (firebaseGirisEl && !firebaseDbUrlKaydet(firebaseGirisEl.value)) {
+          bildirimGoster('Geçersiz Firebase URL (https://...firebasedatabase.app veya .firebaseio.com).', 'hata');
           return;
         }
         canliMqttBaglan(

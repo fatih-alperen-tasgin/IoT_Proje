@@ -209,6 +209,7 @@ static float salonGuvenliFloat(float deger) {
   return deger;
 }
 
+// Kalibrasyonda yercekimine yakin (0.50g-1.60g) ve asiri sicrama icermeyen ornekleri kabul eder.
 static bool salonGecerliIvmeOrnegiMi(float ax, float ay, float az) {
   if (!isfinite(ax) || !isfinite(ay) || !isfinite(az)) {
     return false;
@@ -277,6 +278,7 @@ static bool salonHedefUygunMu(const char* hedefMetni) {
           strcmp(temizHedef, "ACILDURUM_SALON_01") == 0);
 }
 
+// En buyuk yer ivmesine (PGA g) gore deprem siddet sinifini belirler.
 static const char* siddetSinifiBelirle(float pgaG) {
   float guvenliPgaG = salonGuvenliFloat(pgaG);
   if (guvenliPgaG >= ESIK_SIDDETLI_G) {
@@ -771,6 +773,7 @@ static bool mpuRegisterYaz(uint8_t kayitAdresi, uint8_t deger) {
   return (Wire.endTransmission() == 0);
 }
 
+// MPU-6050'den X, Y, Z ham ivme verisini I2C uzerinden okuyup g birimine donusturur.
 static bool mpuHamIvmeOku(float& axG, float& ayG, float& azG) {
   if (IVME_OLCEK_2G <= 0.0f) {
     return false;
@@ -953,6 +956,7 @@ static bool mpuKalibrasyonuTamamla(unsigned long simdi) {
   return true;
 }
 
+// MPU-6050 kalibrasyonunu bloklamadan (10 ms aralikla 200 ornek) yurutur; basarisizsa 3 kez yeniden dener.
 static bool mpuKurulumVeKalibrasyonGuncelle(unsigned long simdi) {
   if (mpuUyanmaBekleniyorMu) {
     if (simdi - mpuUyanmaBaslangicMs < MPU_UYANMA_SURESI_MS) {
@@ -1063,12 +1067,13 @@ static void salonAlarmYayinla(const char* sebep, float olcumDegeri, const char* 
   salonNtfySirayaAl("Salon", guvenliSebep);
 }
 
-static void mutfakVanaKapatKomutuGonder() {
+// Kritik deprem (>=0.15g) veya panikte Mutfak'a VANA_KAPAT komutu gonderir (once MQTT, yoksa yerel UDP).
+static void mutfakVanaKapatKomutuGonder(const char* kaynak = "Salon_MPU6050") {
   bilinenVanaKapaliMi = true;
 
   JsonBelge belge;
   belge["komut"]  = "VANA_KAPAT";
-  belge["kaynak"] = "Salon_MPU6050";
+  belge["kaynak"] = metinBosMu(kaynak) ? "Salon_MPU6050" : kaynak;
 
   if (mqttJsonYayinla(KONU_KOMUT, belge, false)) {
     komutSeriYazdir("VANA_KAPAT", "OTONOM_MQTT_GONDERILDI");
@@ -1184,11 +1189,9 @@ static bool depremOnRaporuYayinla(unsigned long sureMs, unsigned long simdi, boo
   return true;
 }
 
+// MQTT baglantisi kuruldugunda kuyrukta bekleyen deprem on raporunu yayinlar.
 void rolMqttBaglandi() {
-  // Salon unitesi yalnizca ortak KONU_KOMUT konusunu dinler (ana taslak abone olur).
-  if (bekleyenDepremRaporunuYayinla()) {
-    // Kuyruktaki deprem on raporu yeniden baglanti aninda gonderildi
-  }
+  bekleyenDepremRaporunuYayinla();
   if (ntfyGeciciYenidenBaglan) {
     ntfyGeciciYenidenBaglan = false;
     return;
@@ -1254,7 +1257,20 @@ void rolMqttMesajIsle(const char* konu, JsonDocument& belge) {
   }
 
   if (strcmp(komut, "VANA_KAPAT") == 0) {
+    const char* kaynakAlani = belge["kaynak"] | "";
     bilinenVanaKapaliMi = true;
+    // Master panik butonundan gelen acil durum komutunda Salon lokal uyari LED'ini de yak
+    if (strstr(kaynakAlani, "Master") != nullptr) {
+      lokalUyariAktifMi = true;
+      sonUyariPanikMi   = true;
+      digitalWrite(UYARI_LED_PIN, HIGH);
+      if (mqttIstemci.connected()) {
+        mqttIstemci.publish(SALON_KONU_DURUM, "CEVRIMICI", true);
+      }
+      salonDurumSeriYazdir(true);
+      rolTelemetriGonder();
+      return;
+    }
     salonDurumSeriYazdir(false);
     return;
   }
@@ -1363,6 +1379,7 @@ void rolMqttMesajIsle(const char* konu, JsonDocument& belge) {
   }
 }
 
+// 50 Hz sismik analiz: >=0.08g hafif sarsinti, >=0.15g kritik deprem + otonom vana kapatma ve 3 sn sessizlikte on rapor.
 static void sismikVeriyiIsle(unsigned long simdi) {
   if (depremTestiAktifMi || !mpuHazirMi || !mpuKalibreEdildiMi) {
     return;
@@ -1449,6 +1466,7 @@ static void sismikVeriyiIsle(unsigned long simdi) {
   }
 }
 
+// Su seviye sensorunu (A0) 400 ms parazit suzgeciyle tarar; >=200 degerinde SU_BASKINI alarmi uretir.
 static void digerSensorleriTara(unsigned long simdi) {
   int hamSu = analogRead(SU_SENSOR_PIN);
   int olculenSu = salonAnalogSinirla(hamSu);
@@ -1476,6 +1494,7 @@ static void digerSensorleriTara(unsigned long simdi) {
   }
 }
 
+// D5 panik butonunu izler: kisa basma alarm+vana kapatma, >=2 sn uzun basma tum sistemi sifirlama yapar.
 static void salonButonKontrolEt(unsigned long simdi) {
   bool suAnBasiliMi = (digitalRead(BUTON_PIN) == LOW);
   if (suAnBasiliMi) {
@@ -1486,6 +1505,7 @@ static void salonButonKontrolEt(unsigned long simdi) {
     } else if (!butonUzunBasmaIslendiMi && (simdi - butonBaslangicMs >= BUTON_UZUN_BASMA_MS)) {
       butonUzunBasmaIslendiMi = true;
       salonYerelAlarmSifirla("YEREL_BUTON_2SN");
+      sistemAlarmSifirlaKomutuYayinla("Salon_Buton_2sn");
     }
     return;
   }
@@ -1508,6 +1528,7 @@ static void salonButonKontrolEt(unsigned long simdi) {
       lokalUyariAktifMi = true;
       sonUyariPanikMi   = true;
       digitalWrite(UYARI_LED_PIN, HIGH);
+      mutfakVanaKapatKomutuGonder("Salon_Panik");
       salonAlarmYayinla("SALON_PANIK_BUTONU", 1.0f, "KRITIK");
       salonDurumSeriYazdir(true);
       rolTelemetriGonder();
@@ -1539,6 +1560,7 @@ void rolKurulum() {
   }
 }
 
+// Salon ana dongusu: MPU-6050 kalibrasyon, bekleyen rapor, buton, 50 Hz sensor okuma ve ntfy kuyrugu.
 void rolDongu() {
   unsigned long simdi = millis();
   bool mpuHazirlaniyor = mpuKurulumVeKalibrasyonGuncelle(simdi);

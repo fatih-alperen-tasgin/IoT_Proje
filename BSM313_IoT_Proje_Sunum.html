@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BSM 313 — Çok Düğümlü Akıllı Acil Durum IoT Sistemi Sunumu</title>
+  <style>
+    :root {
+      --bg: #071120;
+      --bg-card: #0f1f38;
+      --bg-card-alt: #132847;
+      --border: #23406e;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #fb7185;
+      --orange: #fb923c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    .sunum-kabi {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .slayt-alani {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .slayt {
+      position: absolute;
+      inset: 0;
+      padding: 36px 56px 28px;
+      display: none;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 18px;
+      background:
+        radial-gradient(circle at 90% 10%, rgba(56, 189, 248, 0.10), transparent 36%),
+        radial-gradient(circle at 10% 95%, rgba(52, 211, 153, 0.08), transparent 34%),
+        var(--bg);
+      opacity: 0;
+      transform: translateX(18px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .slayt.aktif {
+      display: flex;
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .slayt-kapak {
+      justify-content: center;
+      align-items: flex-start;
+      padding: 64px 80px;
+    }
+
+    .rozet {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .kapak-baslik {
+      font-size: clamp(34px, 4.4vw, 56px);
+      font-weight: 800;
+      line-height: 1.12;
+      color: #ffffff;
+      max-width: 980px;
+      margin-top: 12px;
+    }
+
+    .kapak-alt {
+      font-size: clamp(17px, 1.8vw, 22px);
+      color: var(--muted);
+      max-width: 820px;
+      line-height: 1.45;
+      margin-top: 8px;
+    }
+
+    .kapak-ozet {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .etiket {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 14px;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .ust-bilgi {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+
+    .ust-bilgi h2 {
+      font-size: clamp(24px, 2.5vw, 34px);
+      font-weight: 800;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+    }
+
+    .bolum-no {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .icerik {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .izgara-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .izgara-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .izgara-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .kart {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .kart.vurgu-mavi { border-left: 4px solid var(--accent); }
+    .kart.vurgu-yesil { border-left: 4px solid var(--ok); }
+    .kart.vurgu-sari { border-left: 4px solid var(--warn); }
+    .kart.vurgu-kirmizi { border-left: 4px solid var(--danger); }
+    .kart.vurgu-turuncu { border-left: 4px solid var(--orange); }
+
+    .kart h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kart p, .kart li {
+      font-size: 14.5px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .kart ul {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sayac {
+      font-size: clamp(26px, 3vw, 38px);
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .sayac.yesil { color: var(--ok); }
+    .sayac.mavi { color: var(--accent); }
+    .sayac.sari { color: var(--warn); }
+    .sayac.kirmizi { color: var(--danger); }
+
+    .kucuk-etiket {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    code {
+      font-family: "Cascadia Code", Consolas, Monaco, monospace;
+      font-size: 0.9em;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid #26416b;
+      color: #7dd3fc;
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    pre {
+      font-family: "Cascadia Code", Consolas, Monaco, monospace;
+      font-size: 12.8px;
+      line-height: 1.48;
+      background: #060d18;
+      border: 1px solid var(--border);
+      color: #bae6fd;
+      padding: 12px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      background: var(--bg-card);
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    thead {
+      background: #142b4d;
+    }
+
+    th, td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(35, 64, 110, 0.7);
+      color: #e2e8f0;
+      vertical-align: top;
+    }
+
+    th {
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .svg-kutu {
+      background: #f8fafc;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .svg-kutu svg {
+      width: 100%;
+      height: 100%;
+      max-height: 100%;
+    }
+
+    .uyari-serit {
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: rgba(251, 191, 36, 0.10);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .not-paneli {
+      position: fixed;
+      left: 24px;
+      right: 24px;
+      bottom: 62px;
+      background: rgba(7, 17, 32, 0.96);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      display: none;
+      z-index: 40;
+    }
+
+    .not-paneli.acik { display: block; }
+    .not-paneli strong { color: var(--accent); margin-right: 6px; }
+
+    .alt-cubuk {
+      height: 52px;
+      background: #060e1b;
+      border-top: 1px solid var(--border);
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      z-index: 30;
+    }
+
+    .ilerleme-dis {
+      flex: 1;
+      height: 6px;
+      background: #172d4f;
+      border-radius: 999px;
+      overflow: hidden;
+      max-width: 360px;
+    }
+
+    .ilerleme-ic {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      transition: width 0.2s ease;
+    }
+
+    .kontroller {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--bg-card-alt);
+      border-color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .slayt-sayac {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      min-width: 56px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media print {
+      html, body {
+        overflow: visible;
+        height: auto;
+        background: #071120;
+      }
+      .sunum-kabi {
+        display: block;
+        width: auto;
+        height: auto;
+      }
+      .slayt-alani {
+        overflow: visible;
+      }
+      .slayt {
+        position: relative;
+        display: flex !important;
+        opacity: 1 !important;
+        transform: none !important;
+        width: 100%;
+        min-height: 185mm;
+        page-break-after: always;
+        break-after: page;
+      }
+      .alt-cubuk, .not-paneli {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sunum-kabi">
+    <main class="slayt-alani" id="slaytAlani">
+
+      <!-- SLAYT 1: KAPAK -->
+      <section class="slayt slayt-kapak aktif" data-not="Sunuma giris: Projenin temel amaci gaz, yangin, deprem ve su baskininda insan mudahalesini beklemeden yerel otonom onlem almak ve bulutta hem canli hem gecmis takip saglamaktir.">
+        <span class="rozet">BSM 313 • IoT Proje Sunumu</span>
+        <h1 class="kapak-baslik">Çok Düğümlü Akıllı Acil Durum<br />Erken Uyarı ve Müdahale Sistemi</h1>
+        <p class="kapak-alt">
+          3 üniteli ESP8266 NodeMCU mimarisi • Hibrit MQTT (TLS/WSS) &amp; yerel UDP yedekleme •
+          Otonom vana kapatma • EMQX Cloud → Apps Script → Firebase Realtime DB kayıt katmanı
+        </p>
+        <div class="kapak-ozet">
+          <span class="etiket">3 Otonom Düğüm</span>
+          <span class="etiket">EMQX Cloud Serverless</span>
+          <span class="etiket">UDP 4210 Yedek</span>
+          <span class="etiket">ntfy.sh Push</span>
+          <span class="etiket">Firebase Realtime DB</span>
+          <span class="etiket">Web + Apps Script Panel</span>
+        </div>
+        <p class="kucuk-etiket" style="margin-top: 26px;">
+          Klavye: <code>←</code> / <code>→</code> geçiş • <code>F</code> tam ekran • <code>N</code> konuşmacı notu • <code>Ctrl+P</code> PDF çıktı
+        </p>
+      </section>
+
+      <!-- SLAYT 2: PROBLEM VE HEDEF -->
+      <section class="slayt" data-not="Neden bu projeyi yaptik? Tek cihaza bagli klasik alarmlar yalnizca ses cikarir ve internet kopunca susar. Bizde her birim otonomdur ve vana otomatik kapanir.">
+        <div class="ust-bilgi">
+          <h2>Problem Tanımı ve Projenin Amacı</h2>
+          <span class="bolum-no">02 / 13</span>
+        </div>
+        <div class="icerik">
+          <div class="izgara-2" style="flex: 1;">
+            <div class="kart vurgu-kirmizi">
+              <h3>Mevcut Sistemlerdeki Sorunlar</h3>
+              <ul>
+                <li>Tek noktaya bağlı alarmlar farklı odalardaki (mutfak, salon, antre) tehlikeleri tek merkezde birleştiremez.</li>
+                <li>Klasik dedektörler yalnızca lokal ses verir; gaz/yangın/deprem anında <strong>otomatik vana kapatma</strong> yapmaz.</li>
+                <li>Buluta tamamen bağımlı sistemler <strong>internet kesildiğinde</strong> düğümler arası koordinasyonu kaybeder.</li>
+                <li>Geçmiş alarm kayıtları tutulmadığında olay sonrası analiz yapılamaz.</li>
+              </ul>
+            </div>
+            <div class="kart vurgu-yesil">
+              <h3>Geliştirdiğimiz Çözüm</h3>
+              <ul>
+                <li><strong>3 Otonom Düğüm:</strong> Master (Antre), Mutfak ve Salon birimleri birbirini tamamlar.</li>
+                <li><strong>Anında Fiziksel Müdahale:</strong> Kritik eşikte <code>SG90</code> vana <code>&lt;150 ms</code> içinde otomatik kapanır.</li>
+                <li><strong>Kesintisiz Haberleşme:</strong> Birincil <code>EMQX TLS (8883)</code>, internet koptuğunda yerel <code>UDP (4210)</code> devrede.</li>
+                <li><strong>Sıfır Gecikmeli Bulut Arşivi:</strong> Kartlara yük bindirmeden EMQX kuralı ile <code>Firebase Realtime DB</code> kaydı.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="izgara-4">
+            <div class="kart"><span class="sayac yesil">&lt;150 ms</span><span class="kucuk-etiket">Otonom vana kapatma tepkisi</span></div>
+            <div class="kart"><span class="sayac mavi">3 Düğüm</span><span class="kucuk-etiket">Tek kaynak kod (<code>AKTIF_ROL</code>)</span></div>
+            <div class="kart"><span class="sayac sari">0 delay()</span><span class="kucuk-etiket">Tamamen bloklamayan <code>millis()</code></span></div>
+            <div class="kart"><span class="sayac yesil">1.450 TL</span><span class="kucuk-etiket">Toplam prototip maliyeti</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLAYT 3: GENEL MIMARI -->
+      <section class="slayt" data-not="Mimariyi 4 katman olarak anlat: 1) Sahadaki dugumler, 2) Birincil EMQX + Yedek UDP, 3) Kullanici paneli ve ntfy, 4) En alttaki Kayit Katmani (ESP8266 kodu degismeden eklendi).">
+        <div class="ust-bilgi">
+          <h2>Genel Sistem Mimarisi (4 Katmanlı)</h2>
+          <span class="bolum-no">03 / 13</span>
+        </div>
+        <div class="icerik">
+          <div class="svg-kutu">
+            <svg viewBox="0 0 820 392" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Genel Sistem Mimarisi">
+              <defs>
+                <marker id="okKoyu" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                  <polygon points="0 0, 8 3, 0 6" fill="#16325c" />
+                </marker>
+                <marker id="okTuruncu" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                  <polygon points="0 0, 8 3, 0 6" fill="#c2410c" />
+                </marker>
+                <marker id="okYesil" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+                  <polygon points="0 0, 8 3, 0 6" fill="#0f766e" />
+                </marker>
+              </defs>
+              <rect x="8" y="8" width="232" height="292" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
+              <rect x="278" y="8" width="264" height="292" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
+              <rect x="580" y="8" width="232" height="292" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
+
+              <text x="124" y="28" text-anchor="middle" font-size="10.5" font-weight="800" fill="#16325c">1. SAHADAKİ IoT DÜĞÜMLERİ</text>
+              <text x="410" y="28" text-anchor="middle" font-size="10.5" font-weight="800" fill="#16325c">2. HABERLEŞME KATMANI</text>
+              <text x="696" y="28" text-anchor="middle" font-size="10.5" font-weight="800" fill="#16325c">3. KULLANICI &amp; BİLDİRİM</text>
+
+              <rect x="22" y="46" width="204" height="68" rx="6" fill="#ffffff" stroke="#16325c" stroke-width="1.6" />
+              <rect x="22" y="46" width="204" height="20" rx="5" fill="#16325c" />
+              <text x="124" y="60" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">ROL_MASTER (Antre / Merkez)</text>
+              <text x="124" y="80" text-anchor="middle" font-size="8.6" fill="#1e293b">NEO-6M GPS (D1→RX, D2→TX)</text>
+              <text x="124" y="93" text-anchor="middle" font-size="8.6" fill="#475569">Panik (D5) • LED (D6) • Buzzer (D7)</text>
+              <text x="124" y="106" text-anchor="middle" font-size="7.8" fill="#0f766e">4 Kayıtlı Çevrimdışı ntfy Kuyruğu</text>
+
+              <rect x="22" y="128" width="204" height="72" rx="6" fill="#ffffff" stroke="#16325c" stroke-width="1.6" />
+              <rect x="22" y="128" width="204" height="20" rx="5" fill="#16325c" />
+              <text x="124" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">ROL_MUTFAK (Slave 1)</text>
+              <text x="124" y="162" text-anchor="middle" font-size="8.6" fill="#1e293b">LM35 (A0) • IR Alev (D1) • MQ-2 (D5)</text>
+              <text x="124" y="175" text-anchor="middle" font-size="8.6" fill="#475569">Panik (D2) • SG90 Vana (D6) • LED (D7)</text>
+              <text x="124" y="188" text-anchor="middle" font-size="7.8" fill="#0f766e">500–2400 µs • 150 ms Erteleme • detach()</text>
+
+              <rect x="22" y="214" width="204" height="72" rx="6" fill="#ffffff" stroke="#16325c" stroke-width="1.6" />
+              <rect x="22" y="214" width="204" height="20" rx="5" fill="#16325c" />
+              <text x="124" y="228" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">ROL_SALON (Slave 2)</text>
+              <text x="124" y="248" text-anchor="middle" font-size="8.6" fill="#1e293b">MPU-6050 I2C (SDA=D2, SCL=D7)</text>
+              <text x="124" y="261" text-anchor="middle" font-size="8.6" fill="#475569">Su Sensörü (A0) • Panik (D5) • LED (D6)</text>
+              <text x="124" y="274" text-anchor="middle" font-size="7.8" fill="#0f766e">50 Hz Analiz • Deprem Ön Rapor Tamponu</text>
+
+              <rect x="296" y="64" width="228" height="92" rx="7" fill="#e8f0fe" stroke="#16325c" stroke-width="1.8" />
+              <text x="410" y="84" text-anchor="middle" font-size="8.5" font-weight="800" fill="#16325c">BİRİNCİL KANAL</text>
+              <text x="410" y="100" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">EMQX Cloud Serverless</text>
+              <text x="410" y="116" text-anchor="middle" font-size="8.6" fill="#334155">MQTT TLS: Port 8883 • WSS: Port 8084</text>
+              <text x="410" y="131" text-anchor="middle" font-size="8" fill="#475569">acildurum/{durum,telemetri,alarm,komut}</text>
+              <text x="410" y="144" text-anchor="middle" font-size="8" fill="#475569">acildurum/rapor/deprem • QoS 1 • LWT</text>
+
+              <rect x="296" y="184" width="228" height="84" rx="7" fill="#fff7ed" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="5,3" />
+              <text x="410" y="204" text-anchor="middle" font-size="8.5" font-weight="800" fill="#c2410c">YEDEK KANAL (İNTERNET KESİLİRSE)</text>
+              <text x="410" y="220" text-anchor="middle" font-size="10.2" font-weight="800" fill="#7c2d12">Yerel Wi-Fi UDP Broadcast</text>
+              <text x="410" y="236" text-anchor="middle" font-size="8.5" fill="#9a3412">255.255.255.255 : Port 4210</text>
+              <text x="410" y="252" text-anchor="middle" font-size="7.9" fill="#7c2d12">Yerel ALARM, VANA_KAPAT ve ALARM_SIFIRLA</text>
+
+              <rect x="594" y="64" width="204" height="92" rx="7" fill="#ffffff" stroke="#16325c" stroke-width="1.6" />
+              <rect x="594" y="64" width="204" height="20" rx="5" fill="#244b85" />
+              <text x="696" y="78" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">Web Kontrol Paneli (HTML/JS)</text>
+              <text x="696" y="99" text-anchor="middle" font-size="8.4" fill="#1e293b">EMQX WSS (8084) • Leaflet Harita</text>
+              <text x="696" y="113" text-anchor="middle" font-size="8.4" fill="#475569">Canlı Sismograf • 6 Sütunlu Tablo + CSV</text>
+              <text x="696" y="127" text-anchor="middle" font-size="8.4" fill="#475569">Uzaktan Vana / Buzzer / Alarm Kontrolü</text>
+              <text x="696" y="142" text-anchor="middle" font-size="7.8" fill="#0f766e">Yerel + Google Apps Script Eşit Sürüm</text>
+
+              <rect x="594" y="184" width="204" height="84" rx="7" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6" />
+              <rect x="594" y="184" width="204" height="20" rx="5" fill="#0f766e" />
+              <text x="696" y="198" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffffff">ntfy.sh (HTTPS Push)</text>
+              <text x="696" y="218" text-anchor="middle" font-size="8.4" fill="#134e4a">Anlık Mobil Acil Durum Bildirimi</text>
+              <text x="696" y="233" text-anchor="middle" font-size="8.2" fill="#0f766e">Google Maps Konum Linki Gövdede</text>
+              <text x="696" y="248" text-anchor="middle" font-size="7.8" fill="#134e4a">Sıralı TLS • ≤ 300 Bayt ASCII Gövde</text>
+
+              <line x1="226" y1="80" x2="294" y2="95" stroke="#16325c" stroke-width="1.8" marker-end="url(#okKoyu)" />
+              <line x1="226" y1="158" x2="294" y2="115" stroke="#16325c" stroke-width="1.8" marker-end="url(#okKoyu)" />
+              <line x1="226" y1="242" x2="294" y2="136" stroke="#16325c" stroke-width="1.8" marker-end="url(#okKoyu)" />
+              <line x1="226" y1="180" x2="294" y2="215" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#okTuruncu)" />
+              <line x1="226" y1="258" x2="294" y2="238" stroke="#c2410c" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#okTuruncu)" />
+              <line x1="524" y1="110" x2="592" y2="110" stroke="#16325c" stroke-width="1.8" marker-end="url(#okKoyu)" />
+              <text x="558" y="103" text-anchor="middle" font-size="7.5" font-weight="700" fill="#16325c">WSS</text>
+
+              <path d="M 124 286 L 124 302 L 254 302 L 254 337 L 276 337" fill="none" stroke="transparent" />
+              <path d="M 124 286 L 124 302 L 696 302 L 696 270" fill="none" stroke="#0f766e" stroke-width="1.6" marker-end="url(#okYesil)" />
+              <text x="410" y="297" text-anchor="middle" font-size="7.6" font-weight="700" fill="#0f766e">Düğümlerden Doğrudan HTTPS POST (Port 443 • Sıralı TLS Oturumu)</text>
+
+              <rect x="278" y="314" width="534" height="58" rx="7" fill="#fefce8" stroke="#ca8a04" stroke-width="1.6" stroke-dasharray="5,3" />
+              <text x="545" y="331" text-anchor="middle" font-size="8.6" font-weight="800" fill="#854d0e">4. KAYIT KATMANI (BULUT — ESP8266 KODU DEĞİŞMEDİ)</text>
+              <text x="545" y="347" text-anchor="middle" font-size="8.2" fill="#713f12">EMQX Kural Motoru (alarm, deprem, CEVRIMDISI) → Apps Script doPost (Token) → Firebase Realtime DB (/olay_gunlugu)</text>
+              <text x="545" y="361" text-anchor="middle" font-size="7.6" fill="#92400e">Şema: zaman_damgasi, oturum_id, dugum, konu, olay_tipi, payload • İndeks: zaman_damgasi, dugum • Panel: Salt Okunur (GET)</text>
+
+              <path d="M 296 110 L 266 110 L 266 343 L 276 343" fill="none" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="4,2" />
+              <path d="M 812 343 L 816 343 L 816 110 L 800 110" fill="none" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#okKoyu)" />
+            </svg>
+          </div>
+          <div class="uyari-serit">
+            Ortak kural: Tüm düğümlerde ortak <code>GND</code> hattı kullanılır ve ESP8266 boot güvenliği için <code>GPIO15 (D8)</code> derleme zamanında yasaklanmıştır.
+          </div>
+        </div>
+      </section>
+
+      <!-- SLAYT 4: DONANIM VE PINLER -->
+      <section class="slayt" data-not="Donanim tarafinda 3 adet NodeMCU ESP8266 karti var. LM35 arizasini (bozuk GND pini) ve D8 yasagini kisa ornek olarak soyleyebilirsin.">
+        <div class="ust-bilgi">
+          <h2>Donanım Tasarımı ve Birim Pin Tablosu</h2>
+          <span class="bolum-no">04 / 13</span>
+        </div>
+        <div class="icerik">
+          <table>
+            <thead>
+              <tr>
+                <th>Birim</th>
+                <th>Sensörler &amp; Girişler</th>
+                <th>Aktüatörler &amp; Çıkışlar</th>
+                <th>Kritik Güvenlik Notu</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>ROL_MASTER</strong><br /><span class="kucuk-etiket">Antre / Merkez</span></td>
+                <td>NEO-6M GPS (<code>D1</code>→RX, <code>D2</code>→TX)<br />Panik Butonu (<code>D5</code>, 2 sn reset)</td>
+                <td>Durum/Alarm LED (<code>D6</code>)<br />Pasif Buzzer (<code>D7</code>, <code>tone/noTone</code>)</td>
+                <td>GPS fix yoksa otomatik <code>TANIMLI_KONUM</code> yedeğine geçer; <code>BUZZER_PASIF</code> kalıcı susturur.</td>
+              </tr>
+              <tr>
+                <td><strong>ROL_MUTFAK</strong><br /><span class="kucuk-etiket">Slave 1</span></td>
+                <td>LM35 Sıcaklık (<code>A0</code>, 60°C/55°C)<br />IR Alev (<code>D1</code>, 400 ms)<br />MQ-2 Gaz/Duman (<code>D5</code>, 400 ms)<br />Panik Butonu (<code>D2</code>)</td>
+                <td>SG90 Gaz Vanası (<code>D6</code>, 500–2400 µs)<br />Uyarı LED (<code>D7</code>, 350 ms)</td>
+                <td>Servo hareketi sırasında LM35 okuması atlanır; 150 ms erteli log, 450 ms sonunda <code>detach()</code>.</td>
+              </tr>
+              <tr>
+                <td><strong>ROL_SALON</strong><br /><span class="kucuk-etiket">Slave 2</span></td>
+                <td>MPU-6050 I2C (<code>SDA=D2</code>, <code>SCL=D7</code>)<br />Su Seviye (<code>A0</code>, eşik 200)<br />Panik Butonu (<code>D5</code>)</td>
+                <td>Lokal Uyarı LED (<code>D6</code>)<br />Otonom <code>VANA_KAPAT</code> komutu</td>
+                <td>200 örnekli bloklamayan kalibrasyon; ≥0.08 g uyarı, ≥0.15 g kritik deprem alarmı.</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="izgara-2">
+            <div class="kart vurgu-turuncu">
+              <h3>Boot &amp; Elektriksel Koruma</h3>
+              <p><code>GPIO15 (D8)</code> hiçbir birimde kullanılmaz; derleme zamanı <code>static_assert</code> ile yasaklanmıştır. Tüm sensör ve aktüatör toprakları ortak <code>GND</code> hattındadır.</p>
+            </div>
+            <div class="kart vurgu-mavi">
+              <h3>Sahada Yakalanan Donanım Dersi</h3>
+              <p>Testlerde LM35'in 150–213 °C sabit okuma yapmasının sebebinin arızalı NodeMCU <code>GND</code> pini olduğu saptanmış, sağlam <code>GND</code> pinine geçilerek <code>28.7 °C</code> stabil ölçüm alınmıştır.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLAYT 5: YAZILIM VE MILLIS -->
+      <section class="slayt" data-not="Yazilimda tek bir .ino dosyasi var, AKTIF_ROL ile derleniyor. delay() hic yok. Bu sayede servo donerken bile sensorler ve butonlar dinlenmeye devam ediyor.">
+        <div class="ust-bilgi">
+          <h2>Yazılım Mimarisi ve Bloklamayan <code>millis()</code></h2>
+          <span class="bolum-no">05 / 13</span>
+        </div>
+        <div class="icerik">
+          <div class="izgara-3">
+            <div class="kart vurgu-mavi">
+              <h3>Modüler Tek Kod Tabanı</h3>
+              <ul>
+                <li><code>IoT_Proje.ino</code> (ortak Wi-Fi, MQTT, UDP)</li>
+                <li><code>AKTIF_ROL</code> makrosu ile 3 ayrı derleme</li>
+                <li><code>rol_master.h</code> / <code>rol_mutfak.h</code> / <code>rol_salon.h</code></li>
+                <li><code>konum_yedek.h</code> (GPS + yedek konum)</li>
+              </ul>
+            </div>
+            <div class="kart vurgu-yesil">
+              <h3>Neden <code>delay()</code> Yok?</h3>
+              <ul>
+                <li>Tüm sensör, LED, servo ve ağ zamanlamaları <code>millis()</code> farkıyla çalışır.</li>
+                <li>Servo hareketi veya kalibrasyon sürerken buton ve alarm dinlemesi durmaz.</li>
+                <li>Aynı anda çoklu görev deterministik akar.</li>
+              </ul>
+            </div>
+            <div class="kart vurgu-sari">
+              <h3>Gürültü ve Bellek Koruması</h3>
+              <ul>
+                <li><code>400 ms</code> IR/MQ-2 debounce filtresi</li>
+                <li><code>8</code> örnekli LM35 ortalama + <code>2 sn</code> onay</li>
+                <li><code>0x20–0x7E</code> ASCII seri port süzgeci</li>
+                <li>Sabit 4 elemanlı çevrimdışı <code>ntfy</code> kuyruğu</li>
+              </ul>
+            </div>
+          </div>
+          <div class="izgara-2">
+            <div class="kart">
+              <h3>Derleme Doğrulama Sonuçları (ESP8266 NodeMCU)</h3>
+              <table>
+                <thead><tr><th>Rol</th><th>RAM Kullanımı</th><th>Flash Kullanımı</th><th>Durum</th></tr></thead>
+                <tbody>
+                  <tr><td><code>ROL_MASTER</code></td><td>%43</td><td>%37</td><td>0 Hata / 0 Proje Uyarısı</td></tr>
+                  <tr><td><code>ROL_MUTFAK</code></td><td>%44</td><td>%37</td><td>0 Hata / 0 Proje Uyarısı</td></tr>
+                  <tr><td><code>ROL_SALON</code></td><td>%45</td><td>%38</td><td>0 Hata / 0 Proje Uyarısı</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="kart vurgu-kirmizi">
+              <h3>Güvenli Sıfırlama &amp; Susturma</h3>
+              <ul>
+                <li>3 panik butonundan herhangi birine <strong>≥2000 ms</strong> basmak tüm sistemi normale döndürür.</li>
+                <li><code>gonderen</code> kimliği ile kendi sıfırlama paketinin yankısı bastırılır.</li>
+                <li>Panelde buzzer kapatıldığında kalıcı <code>acildurum/ayar/buzzer</code> ile Master buzzer derhal susturulur.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLAYT 6: HABERLESME VE YEDEKLEME -->
+      <section class="slayt" data-not="MQTT birincil kanaldir. Internet koparsa sistem yerel agda UDP 4210 broadcast'e duser. ntfy gonderiminde ESP8266 RAM'i icin sirali TLS kullanilir.">
+        <div class="ust-bilgi">
+          <h2>Haberleşme Protokolleri ve Çevrimdışı Süreklilik</h2>
+          <span class="bolum-no">06 / 13</span>
+        </div>
+        <div class="icerik">
+          <div class="izgara-2">
+            <div class="kart vurgu-mavi">
+              <h3>Birincil: EMQX Cloud Serverless (MQTT TLS)</h3>
+              <ul>
+                <li>Kartlar: <code>TLS Port 8883</code> • Panel: <code>WSS Port 8084</code></li>
+                <li><code>LWT</code> ile otomatik <code>CEVRIMICI</code> / <code>CEVRIMDISI</code> durumu</li>
+                <li>Temel konular:
+                  <ul>
+                    <li><code>acildurum/durum/{master|mutfak|salon}</code></li>
+                    <li><code>acildurum/telemetri/{master|mutfak|salon}</code></li>
+                    <li><code>acildurum/alarm</code> &amp; <code>acildurum/rapor/deprem</code></li>
+                    <li><code>acildurum/komut</code> &amp; <code>acildurum/ayar/buzzer</code></li>
+                  </ul>
+                </li>
+              </ul>
+            </div>
+            <div class="kart vurgu-turuncu">
+              <h3>Yedek: Yerel Wi-Fi UDP Broadcast (Port 4210)</h3>
+              <ul>
+                <li>İnternet veya EMQX erişimi kesildiğinde devreye girer.</li>
+                <li><code>255.255.255.255:4210</code> üzerinden JSON yayın.</li>
+                <li>Yerel <code>ALARM</code>, otonom <code>VANA_KAPAT</code> ve <code>ALARM_SIFIRLA</code> bulut olmadan çalışır.</li>
+                <li>Bağlantı döndüğünde 4 elemanlı kuyruktaki <code>ntfy</code> ve bekleyen deprem ön raporu gönderilir.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="kart vurgu-yesil">
+            <h3><code>ntfy.sh</code> Sıralı TLS Akışı (ESP8266 RAM Dostu)</h3>
+            <p>
+              Aynı anda iki TLS oturumu ESP8266 RAM sınırını zorlayabileceği için: <strong>(1)</strong> MQTT oturumu geçici kapatılır →
+              <strong>(2)</strong> <code>≤300 bayt</code> sade ASCII + Google Maps linkli HTTPS POST (<code>8000 ms</code> zaman aşımı) atılır →
+              <strong>(3)</strong> Ana döngüde <code>4000 ms</code> aralıkla MQTT bağlantısı otomatik yeniden kurulur.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLAYT 7: BULUT KAYIT KATMANI -->
+      <section class="slayt" data-not="En kritik mimari karar: Veritabani yukunu kartlara koymadik. EMQX -> Apps Script -> Firebase hattinda panel kapali olsa bile kayit yapiliyor.">
+        <div class="ust-bilgi">
+          <h2>Bulut Olay Kayıt Katmanı (Firebase Realtime DB)</h2>
+          <span class="bolum-no">07 / 13</span>
+        </div>
+        <div class="icerik">
+          <div class="kart vurgu-sari">
+            <h3>Uçtan Uca Bulut Akışı (Web Panel Kapalıyken de Çalışır)</h3>
+            <p style="font-size: 16px; color: #ffffff; font-weight: 600;">
+              ESP8266 Kartlar → EMQX Cloud Kural Motoru (SQL <code>WHERE</code>) → Apps Script <code>doPost</code> (Token) → Firebase Realtime DB (<code>/olay_gunlugu</code>)
+            </p>
+          </div>
+          <div class="izgara-2">
+            <div class="kart">
+              <h3>EMQX Cloud SQL Filtresi</h3>
+              <pre>SELECT
+  '&lt;WEBHOOK_ANAHTARI&gt;' as anahtar,
+  clientid, topic, payload, timestamp
+FROM
+  "acildurum/alarm",
+  "acildurum/rapor/deprem",
+  "acildurum/durum/#"
+WHERE
+  topic = 'acildurum/alarm'
+  OR topic = 'acildurum/rapor/deprem'
+  OR payload = 'CEVRIMDISI'</pre>
+              <p class="kucuk-etiket">Gereksiz <code>CEVRIMICI</code> tekrarları elenir; yalnızca kritik olaylar arşivlenir.</p>
+            </div>
+            <div class="kart">
+              <h3>6 Alanlı Veri Şeması &amp; Güvenlik Kuralları</h3>
+              <ul>
+                <li><code>zaman_damgasi</code> (ms sayısal indeks), <code>oturum_id</code> (<code>YYYY-AA-GG</code>)</li>
+                <li><code>dugum</code> (indeks), <code>konu</code>, <code>olay_tipi</code> (<code>tahminiSiddet</code> dahil), <code>payload</code></li>
+                <li>Firebase kuralı: <code>.read: true</code>, <code>.write: false</code> (dışarıdan yazma kapalı)</li>
+                <li><strong>Sunucusuz (Serverless):</strong> Apps Script sürekli açık bilgisayar/kiralık sunucu gerektirmez.</li>
+                <li><code>FIREBASE_AUTH</code> tarayıcıya değil <code>ScriptProperties</code> içine gizlenir; <code>UrlFetchApp.fetch</code> ile yazılır.</li>
+                <li><strong>ESP8266 donanım yazılımı değişmemiştir.</strong></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLAYT 8: ADIM ADIM VERI YOLCULUGU -->
+      <section class="slayt" data-not="Bu slayti basit bir hikaye gibi anlat: Kart Firebase'i hic bilmez. Sadece EMQX'e mesaj atar. EMQX onemli olanlari secip Apps Script uzerinden Firebase'e yazar. Panel de sadece okur.">
+        <div class="ust-bilgi">
+          <h2>Veri Nasıl Akıyor? (Kart → Bulut → DB → Panel)</h2>
+          <span class="bolum-no">08 / 13</span>
+        </div>
+        <div class="icerik">
+          <div class="kart vurgu-mavi" style="padding: 14px 18px;">
+            <p style="font-size: 16px; color: #ffffff; font-weight: 700; text-align: center;">
+              Kartlar (ESP8266) veritabanına <span style="color: var(--warn);">hiç bağlanmaz</span> — yalnızca EMQX Cloud'a mesaj gönderir.
+            </p>
+          </div>
+          <div class="izgara-4" style="flex: 1;">
+            <div class="kart vurgu-yesil">
+              <span class="kucuk-etiket" style="color: var(--ok);">1. ADIM • SAHA</span>
+              <h3>Sensör &amp; Kart</h3>
+              <p>Master, Mutfak veya Salon kartı tehlikeyi algılar.</p>
+              <ul>
+                <li>Gerekirse <code>SG90</code> vanayı anında kapatır.</li>
+                <li>Mesajı <strong>EMQX Cloud</strong>'a (<code>TLS 8883</code>) yollar.</li>
+                <li>İnternet yoksa yerel <code>UDP 4210</code> kullanır.</li>
+              </ul>
+            </div>
+            <div class="kart vurgu-mavi">
+              <span class="kucuk-etiket" style="color: var(--accent);">2. ADIM • BULUT</span>
+              <h3>EMQX Kural Motoru</h3>
+              <p>Gelen tüm paketleri <strong>SQL <code>WHERE</code></strong> ile süzer.</p>
+              <ul>
+                <li><code>acildurum/alarm</code> → <strong>Geçer</strong></li>
+                <li><code>acildurum/rapor/deprem</code> → <strong>Geçer</strong></li>
+                <li><code>CEVRIMDISI</code> → <strong>Geçer</strong></li>
+                <li>Normal <code>CEVRIMICI</code> → <strong>Elenir</strong></li>
+              </ul>
+            </div>
+            <div class="kart vurgu-sari">
+              <span class="kucuk-etiket" style="color: var(--warn);">3. ADIM • ARA KÖPRÜ</span>
+              <h3>Apps Script → DB</h3>
+              <p><strong>Sunucusuz</strong> (serverless) <code>Kod.gs</code> (<code>doPost</code>) ara katmanı çalışır; sürekli açık sunucu gerekmez.</p>
+              <ul>
+                <li>Gizli <code>WEBHOOK_ANAHTARI</code> doğrulanır.</li>
+                <li><code>FIREBASE_AUTH</code>, <code>ScriptProperties</code> içinde gizlenir; <code>UrlFetchApp.fetch</code> ile yazılır.</li>
+                <li>6 alanlı JSON <strong>Firebase Realtime DB</strong>'ye kaydedilir.</li>
+              </ul>
+            </div>
+            <div class="kart vurgu-turuncu">
+              <span class="kucuk-etiket" style="color: var(--orange);">4. ADIM • KULLANICI</span>
+              <h3>Web Kontrol Paneli</h3>
+              <p>Canlı ve geçmiş veriyi <strong>iki ayrı yoldan</strong> gösterir.</p>
+              <ul>
+                <li><strong>Canlı sekme:</strong> EMQX <code>WSS 8084</code>'ten anlık akış.</li>
+                <li><strong>Geçmiş Olaylar:</strong> Firebase'den salt okunur <code>GET</code>.</li>
+                <li>Panel kapalıyken de DB kaydı sürer.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="uyari-serit">
+            Tek cümlelik özet: Kartlar hızlı ve sade kalır; buluta (EMQX) ulaşan kritik veriler sunucu tarafındaki kural ve ara fonksiyon üzerinden Firebase'e arşivlenir.
+          </div>
+        </div>
+      </section>
+
+      <!-- SLAYT 9: WEB KONTROL PANELI -->
+      <section class="slayt" data-not="Panel hem yerel HTML dosyasi olarak hem de Google Apps Script Web Uygulamasi olarak birebir esit calisiyor. Canli akis WSS'te, Gecmis Olaylar Firebase GET'te.">
+        <div class="ust-bilgi">
+          <h2>Web Kontrol Paneli ve 3 Sekmeli Arayüz</h2>
+          <span class="bolum-no">09 / 13</span>
+        </div>
+        <div class="icerik">
+          <div class="izgara-3">
+            <div class="kart vurgu-mavi">
+              <h3>1. Kontrol ve İzleme</h3>
+              <ul>
+                <li>Canlı <strong>EMQX WSS (8084)</strong> paket akışı</li>
+                <li><strong>Leaflet</strong> harita üzerinde aktif konum</li>
+                <li>Anlık sismograf ve sensör kartları</li>
+                <li>Uzaktan <code>VANA_AC/KAPAT</code>, <code>ALARM_SUSTUR</code>, <code>ALARM_SIFIRLA</code>, <code>BUZZER</code></li>
+                <li>6 sütunlu olay tablosu + <code>CSV</code> dışa aktarım</li>
+              </ul>
+            </div>
+            <div class="kart vurgu-yesil">
+              <h3>2. Geçmiş Olaylar (Yeni)</h3>
+              <ul>
+                <li><strong>Firebase Realtime DB</strong> salt okunur <code>GET</code></li>
+                <li><code>Europe/Istanbul</code> saat dilimi biçimlendirme</li>
+                <li>Düğüm filtresi (<code>Tümü / Master / Mutfak / Salon</code>)</li>
+                <li>Son <code>25 / 50 / 100</code> kayıt seçimi</li>
+                <li>Tüm hücreler XSS'e karşı <code>textContent</code> ile yazılır</li>
+              </ul>
+            </div>
+            <div class="kart vurgu-turuncu">
+              <h3>3. Donanım Deney Simülatörü</h3>
+              <ul>
+                <li>Kartlar bağlı değilken 3 üniteli test ortamı</li>
+                <li>Gaz, yangın, deprem ve su baskını senaryoları</li>
+                <li>6 sn deprem ön rapor akışı &amp; LWT kopma testi</li>
+                <li>Yerel HTML ve Google Apps Script sürümü <strong>birebir eşit</strong></li>
+              </ul>
+            </div>
+          </div>
+          <div class="kart">
+            <h3>Apps Script iframe Dayanıklılığı</h3>
+            <p>
+              Ayar saklama katmanı <code>localStorage → sessionStorage → Bellek</code> üçlü yedeğiyle çalışır; böylece hem yerel tarayıcıda hem de Google Apps Script iframe ortamında hatasız açılır.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLAYT 9: CANLI TEST BULGULARI -->
+      <section class="slayt" data-not="Gercek donanim ve bulut uzerinde alinan sonuclari vurgula: 18 canli kayit, DEPREM_KRITIK, ORTA_KRITIK ve CEVRIMICI filtresi calisiyor.">
+        <div class="ust-bilgi">
+          <h2>Deneysel Test ve Canlı Doğrulama Bulguları</h2>
+          <span class="bolum-no">10 / 13</span>
+        </div>
+        <div class="icerik">
+          <table>
+            <thead>
+              <tr>
+                <th>Test Senaryosu</th>
+                <th>Beklenen Davranış</th>
+                <th>Gözlenen Canlı Sonuç</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Gaz / Alev / Sıcaklık</strong> (Mutfak)</td>
+                <td>Otonom SG90 vana kapatma + Master alarm</td>
+                <td><code>&lt;150 ms</code> içinde 90° kapalı, LM35 gürültüsüz</td>
+                <td style="color: var(--ok); font-weight: 700;">Doğrulandı</td>
+              </tr>
+              <tr>
+                <td><strong>Deprem &amp; Ön Rapor</strong> (Salon)</td>
+                <td>≥0.08 g uyarı, ≥0.15 g vana kapatma, 3 sn rapor</td>
+                <td><code>DEPREM_KRITIK</code> + <code>ORTA_KRITIK</code> yayınlandı</td>
+                <td style="color: var(--ok); font-weight: 700;">Doğrulandı</td>
+              </tr>
+              <tr>
+                <td><strong>Çevrimdışı Yedek</strong> (UDP 4210)</td>
+                <td>İnternet yokken yerel alarm ve vana kapatma</td>
+                <td>Yerel ağda kesintisiz alarm, vana ve reset</td>
+                <td style="color: var(--ok); font-weight: 700;">Doğrulandı</td>
+              </tr>
+              <tr>
+                <td><strong>2 sn Uzun Basma Reset</strong></td>
+                <td>Herhangi bir panik butonuyla tüm sistemi sıfırla</td>
+                <td>3 düğüm deterministik normale döndü</td>
+                <td style="color: var(--ok); font-weight: 700;">Doğrulandı</td>
+              </tr>
+              <tr>
+                <td><strong>Bulut Kayıt Katmanı</strong> (Firebase)</td>
+                <td>EMQX → Apps Script → Firebase salt okunur okuma</td>
+                <td><code>Salt Okunur Bağlı (18 kayıt)</code>, <code>CEVRIMICI</code> filtrelendi</td>
+                <td style="color: var(--ok); font-weight: 700;">Doğrulandı</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="izgara-2">
+            <div class="kart vurgu-yesil">
+              <h3>Panel Kapalıyken Arşivleme</h3>
+              <p>Kayıt akışı tamamen bulutta (EMQX → Apps Script → Firebase) çalıştığı için tarayıcı kapalıyken tetiklenen alarmlar da sonradan eksiksiz görüntülenir.</p>
+            </div>
+            <div class="kart vurgu-mavi">
+              <h3>Otomatik Doğrulama Betikleri</h3>
+              <p><code>kod_gs_dogrula.mjs</code>: <strong>11/11</strong> senaryo geçti • <code>panel_dogrula.mjs</code>: <strong>120/120</strong> DOM ID eşleşti, <code>node --check</code> 0 hata, gizli veri sızıntısı yok.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLAYT 10: MALIYET VE IS MODELI -->
+      <section class="slayt" data-not="Prototip dusuk maliyetli. Bulut servislerinin tamami ucretsiz katmanda calisiyor. Ticari hedef kitle konutlar, isletmeler ve apartman yonetimleri.">
+        <div class="ust-bilgi">
+          <h2>Maliyet Analizi ve İş Modeli Özeti</h2>
+          <span class="bolum-no">11 / 13</span>
+        </div>
+        <div class="icerik">
+          <div class="izgara-2">
+            <div class="kart vurgu-yesil">
+              <h3>Prototip Maliyeti (~1.450 TL)</h3>
+              <ul>
+                <li>3 × ESP8266 NodeMCU geliştirme kartı</li>
+                <li>Sensörler: LM35, MQ-2, IR Alev, MPU-6050, Su Seviye, NEO-6M GPS</li>
+                <li>Aktüatörler: SG90 servo vana, pasif buzzer, LED ve panik butonları</li>
+                <li>Breadboard, kablolar ve güç bağlantıları</li>
+              </ul>
+              <p class="kucuk-etiket">Tamamı yaygın, düşük maliyetli ve kolay tedarik edilebilir bileşenlerdir.</p>
+            </div>
+            <div class="kart vurgu-mavi">
+              <h3>Ücretsiz Bulut Altyapısı</h3>
+              <ul>
+                <li><strong>EMQX Cloud Serverless:</strong> Aylık 1M ücretsiz kural işlemi</li>
+                <li><strong>Firebase Realtime DB:</strong> Ücretsiz Spark katmanı</li>
+                <li><strong>Google Apps Script:</strong> Ücretsiz web uygulaması &amp; webhook</li>
+                <li><strong>ntfy.sh:</strong> Temel kullanımda ücretsiz push bildirimi</li>
+              </ul>
+              <p class="kucuk-etiket">Prototip ve küçük ölçekli kurulumlarda ek sunucu maliyeti: <strong>0 TL/ay</strong>.</p>
+            </div>
+          </div>
+          <div class="izgara-3">
+            <div class="kart"><h3>Hedef Kitle</h3><p>Müstakil konutlar, apartman yönetimleri, küçük işletmeler ve yaşlı/bakıma muhtaç bireylerin evleri.</p></div>
+            <div class="kart"><h3>Değer Önerisi</h3><p>Sadece uyarmayan, otonom vana kapatan ve internet kesilse bile çalışan düşük maliyetli güvenlik ağı.</p></div>
+            <div class="kart"><h3>Gelir Modeli</h3><p>Donanım seti satışı + opsiyonel yıllık bakım/bulut izleme ve çoklu daire abonelik paketi.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLAYT 11: SINIRLILIKLAR VE GELECEK CALISMALAR -->
+      <section class="slayt" data-not="Sinirliliklari acikca soylemek sunumda guven verir: setInsecure, SG90 simulasyonu, ESP8266 RAM siniri ve gelecek iyilestirmeler.">
+        <div class="ust-bilgi">
+          <h2>Sınırlılıklar ve Gelecek Çalışmalar</h2>
+          <span class="bolum-no">12 / 13</span>
+        </div>
+        <div class="icerik">
+          <div class="izgara-2" style="flex: 1;">
+            <div class="kart vurgu-kirmizi">
+              <h3>Mevcut Prototip Sınırlılıkları</h3>
+              <ul>
+                <li><strong>TLS Doğrulaması:</strong> Prototipte <code>setInsecure()</code> kullanıldı; üretimde Root CA pinleme gerekir.</li>
+                <li><strong>Tekli TLS Oturumu:</strong> ESP8266 RAM sınırı nedeniyle <code>ntfy.sh</code> sırasında MQTT kısa süreli kapanır.</li>
+                <li><strong>Aktüatör Simülasyonu:</strong> SG90 mikro servo, gerçek doğalgaz/su hatları yerine prototip vanayı temsil eder.</li>
+                <li><strong>İç Mekân GPS:</strong> Kapalı alanda uydu kilidi zayıflayabilir (<code>TANIMLI_KONUM</code> yedeği devreye girer).</li>
+              </ul>
+            </div>
+            <div class="kart vurgu-yesil">
+              <h3>Planlanan Geliştirmeler</h3>
+              <ul>
+                <li><strong>Üretim Güvenliği:</strong> Kalıcı Root CA sertifikaları ve cihaz başına benzersiz kimlik doğrulama.</li>
+                <li><strong>ESP32 Geçişi:</strong> Eşzamanlı MQTT + HTTPS ve kalıcı bellek (<code>LittleFS</code>) kuyruk yapısı.</li>
+                <li><strong>Gerçek Vana &amp; UPS:</strong> Yüksek torklu motorlu/selenoid vana ve kesintisiz pil yedekleme.</li>
+                <li><strong>Büyük Veri Ölçekleme:</strong> Çoklu konut yayılımında Kafka + Flink + TimescaleDB/InfluxDB analitiği.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="kart" style="text-align: center; padding: 14px;">
+            <h3 style="justify-content: center; font-size: 20px; color: var(--ok);">Dinlediğiniz için teşekkürler • Sorularınız?</h3>
+          </div>
+        </div>
+      </section>
+
+      <!-- SLAYT 12: JURI SORU-CEVAP KARTI -->
+      <section class="slayt" data-not="Bu slayt hizli savunma ve 3 dakikalik canli demo sirasi icindir.">
+        <div class="ust-bilgi">
+          <h2>Jüri Sorularına Hızlı Yanıt &amp; Demo Akışı</h2>
+          <span class="bolum-no">13 / 13</span>
+        </div>
+        <div class="icerik">
+          <div class="izgara-2">
+            <div class="kart vurgu-mavi">
+              <h3>Sık Gelebilecek Sorular</h3>
+              <ul>
+                <li><strong>"Kartlarda neden veritabanı yok?"</strong><br />Acil durum tepkisini geciktirmemek ve ESP8266 RAM'ini korumak için kayıt işini EMQX kuralı + Apps Script + Firebase katmanına aldık.</li>
+                <li><strong>"Panel kapalıyken kayıt yapıyor mu?"</strong><br />Evet. Akış tamamen buluttadır; panel sadece geçmişi okur.</li>
+                <li><strong>"İnternet kesilirse ne olur?"</strong><br />Düğümler yerel <code>UDP 4210</code> broadcast'e geçer; alarm, vana kapatma ve reset sürer, <code>ntfy</code> kuyrukta bekler.</li>
+                <li><strong>"Güvenlik nasıl sağlanıyor?"</strong><br />Firebase'de <code>.write: false</code>, <code>Kod.gs</code>'de sabit uzunluklu token kontrolü ve yenilenebilir <code>WEBHOOK_ANAHTARI</code>.</li>
+              </ul>
+            </div>
+            <div class="kart vurgu-yesil">
+              <h3>Önerilen 3 Dakikalık Canlı Demo Sırası</h3>
+              <ul>
+                <li><strong>1. Adım (0:00–0:45):</strong> Panelde 3 düğümün <code>Çevrimiçi</code> olduğunu ve canlı <code>WSS</code> paket akışını göster.</li>
+                <li><strong>2. Adım (0:45–1:30):</strong> Mutfak panik veya gaz/alev tetikle → SG90 vananın kapanışını ve <code>ntfy</code> bildirimini göster.</li>
+                <li><strong>3. Adım (1:30–2:15):</strong> Buzzer kapatma/açma ve <strong>2 sn uzun basma</strong> ile tüm sistemi normale döndür.</li>
+                <li><strong>4. Adım (2:15–3:00):</strong> <strong>Geçmiş Olaylar</strong> sekmesinde <strong>Yenile</strong> de → Firebase'e düşen <code>DEPREM_KRITIK</code> / <code>ORTA_KRITIK</code> kaydını göster.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="uyari-serit">
+            Hatırlatma: Sunumdan önce <code>webhookAnahtariniYenile</code> çalıştırıp yeni anahtarı EMQX SQL kuralına yazmayı unutmayın.
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Konusmaci Notu Paneli -->
+    <aside class="not-paneli" id="notPaneli" aria-live="polite"></aside>
+
+    <!-- Alt Kontrol Cubugu -->
+    <footer class="alt-cubuk">
+      <div style="display: flex; align-items: center; gap: 12px; flex: 1;">
+        <span style="font-size: 12.5px; font-weight: 700; color: #e2e8f0; white-space: nowrap;">BSM 313 • Acil Durum IoT</span>
+        <div class="ilerleme-dis"><div class="ilerleme-ic" id="ilerlemeIc"></div></div>
+      </div>
+      <div class="kontroller">
+        <button class="btn" id="notBtn" type="button" title="Konuşmacı Notu (N)">Not (N)</button>
+        <button class="btn" id="tamEkranBtn" type="button" title="Tam Ekran (F)">Tam Ekran (F)</button>
+        <button class="btn" id="oncekiBtn" type="button" title="Önceki Slayt (←)">← Önceki</button>
+        <span class="slayt-sayac" id="slaytSayac">1 / 13</span>
+        <button class="btn" id="sonrakiBtn" type="button" title="Sonraki Slayt (→)">Sonraki →</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const slaytlar = Array.from(document.querySelectorAll('.slayt'));
+      const oncekiBtn = document.getElementById('oncekiBtn');
+      const sonrakiBtn = document.getElementById('sonrakiBtn');
+      const slaytSayac = document.getElementById('slaytSayac');
+      const ilerlemeIc = document.getElementById('ilerlemeIc');
+      const notPaneli = document.getElementById('notPaneli');
+      const notBtn = document.getElementById('notBtn');
+      const tamEkranBtn = document.getElementById('tamEkranBtn');
+
+      let aktifIndeks = 0;
+      let notAcik = false;
+
+      function notGuncelle() {
+        const aktifSlayt = slaytlar[aktifIndeks];
+        const metin = aktifSlayt ? (aktifSlayt.getAttribute('data-not') || '') : '';
+        notPaneli.textContent = '';
+        if (!notAcik || !metin) {
+          notPaneli.classList.remove('acik');
+          return;
+        }
+        const baslik = document.createElement('strong');
+        baslik.textContent = 'Konuşmacı Notu:';
+        notPaneli.appendChild(baslik);
+        notPaneli.appendChild(document.createTextNode(metin));
+        notPaneli.classList.add('acik');
+      }
+
+      function slaytGoster(hedefIndeks) {
+        if (slaytlar.length === 0) return;
+        const sinirli = Math.max(0, Math.min(slaytlar.length - 1, hedefIndeks));
+        aktifIndeks = sinirli;
+
+        slaytlar.forEach((slayt, i) => {
+          slayt.classList.toggle('aktif', i === aktifIndeks);
+        });
+
+        slaytSayac.textContent = (aktifIndeks + 1) + ' / ' + slaytlar.length;
+        ilerlemeIc.style.width = (((aktifIndeks + 1) / slaytlar.length) * 100) + '%';
+        oncekiBtn.disabled = (aktifIndeks === 0);
+        sonrakiBtn.disabled = (aktifIndeks === slaytlar.length - 1);
+        notGuncelle();
+      }
+
+      function tamEkranDegistir() {
+        if (!document.fullscreenElement) {
+          if (document.documentElement.requestFullscreen) {
+            document.documentElement.requestFullscreen().catch(() => {});
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      oncekiBtn.addEventListener('click', () => slaytGoster(aktifIndeks - 1));
+      sonrakiBtn.addEventListener('click', () => slaytGoster(aktifIndeks + 1));
+      notBtn.addEventListener('click', () => {
+        notAcik = !notAcik;
+        notGuncelle();
+      });
+      tamEkranBtn.addEventListener('click', tamEkranDegistir);
+
+      document.addEventListener('keydown', (olay) => {
+        if (olay.key === 'ArrowRight' || olay.key === ' ' || olay.key === 'PageDown') {
+          olay.preventDefault();
+          slaytGoster(aktifIndeks + 1);
+        } else if (olay.key === 'ArrowLeft' || olay.key === 'PageUp') {
+          olay.preventDefault();
+          slaytGoster(aktifIndeks - 1);
+        } else if (olay.key === 'Home') {
+          olay.preventDefault();
+          slaytGoster(0);
+        } else if (olay.key === 'End') {
+          olay.preventDefault();
+          slaytGoster(slaytlar.length - 1);
+        } else if (olay.key === 'n' || olay.key === 'N') {
+          notAcik = !notAcik;
+          notGuncelle();
+        } else if (olay.key === 'f' || olay.key === 'F') {
+          tamEkranDegistir();
+        }
+      });
+
+      slaytGoster(0);
+    })();
+  </script>
+</body>
+</html>
